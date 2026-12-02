@@ -39,9 +39,13 @@ namespace NSFGrant.Session
     ///      (cond: passive|interactive|guided or a|b|c) — recruitment links
     ///      and VERA can encode assignment directly.
     ///   2. An on-screen intake panel (desktop) for lab sessions.
-    ///   3. In VR (no IMGUI), the session starts immediately with the
-    ///      SessionController's Inspector participant ID; quizzes are
-    ///      skipped until a world-space quiz UI exists.
+    ///   3. In the native headset app (no IMGUI), the researcher enters the
+    ///      Qualtrics participant ID on the in-headset keypad (VRSurveyPanel)
+    ///      before the session starts; the entered ID, not a VERA-issued one,
+    ///      is the study ID (see <see cref="UsesHeadsetKeypad"/>). With
+    ///      requireHeadsetIdEntry off, the session instead starts immediately
+    ///      with the SessionController's Inspector participant ID. Quizzes
+    ///      are skipped until a world-space quiz UI exists.
     /// </summary>
     public class StudyIntake : MonoBehaviour
     {
@@ -74,6 +78,14 @@ namespace NSFGrant.Session
                  "study ID. Empty = M1-M4 run inside the app instead.")]
         [SerializeField] private string midSurveyUrl = "https://sjsu.qualtrics.com/jfe/form/SV_doDNDZNAfePfVNI?pid={pid}";
 
+        [Tooltip("Native headset app: the researcher types the Qualtrics participant ID on an " +
+                 "in-headset keypad before the session starts. Dev override: false keeps the " +
+                 "old behavior of starting with the Inspector participant ID (editor testing).")]
+        [SerializeField] private bool requireHeadsetIdEntry = true;
+
+        /// <summary>Longest participant ID the keypad accepts (matches the intake panel).</summary>
+        public const int MaxParticipantIdLength = 32;
+
         private Phase _phase = Phase.Intake;
         private string _enteredId = "";
         private bool _skipSurveys;
@@ -100,6 +112,15 @@ namespace NSFGrant.Session
 
         private void Start()
         {
+            // On the native headset keypad path the researcher-entered
+            // (Qualtrics) ID is the study ID, so don't wait for or adopt a
+            // VERA-issued one; BeginWithoutVera leaves us in Intake for the keypad.
+            if (UsesHeadsetKeypad && string.IsNullOrEmpty(GetUrlParameter("pid")))
+            {
+                BeginWithoutVera();
+                return;
+            }
+
             // An explicit ?pid= wins (e.g. testing a VERA-connected build
             // outside VERA); otherwise a connected build takes VERA's session.
             if (VeraSession.BuildConnected && string.IsNullOrEmpty(GetUrlParameter("pid")))
@@ -140,6 +161,14 @@ namespace NSFGrant.Session
         {
             if (PlatformDetector.IsXRActive)
             {
+                if (UsesHeadsetKeypad)
+                {
+                    // Stay in Intake; VRSurveyPanel shows the ID keypad and
+                    // calls SubmitParticipantId.
+                    Debug.Log("[StudyIntake] Waiting for the participant ID from the headset keypad.");
+                    return;
+                }
+
                 // Lab flow: staff set the participant ID in the Inspector.
                 // Surveys run in the headset via VRSurveyPanel.
                 Begin(session.ParticipantId, null, skipQuizzes: false);
@@ -268,6 +297,48 @@ namespace NSFGrant.Session
 
         /// <summary>True waiting for a participant ID (no ?pid= and no ID entered yet).</summary>
         public bool IsAwaitingIntake => _phase == Phase.Intake && !_waitingForVera;
+
+        /// <summary>
+        /// True when the participant ID is typed on the in-headset keypad:
+        /// the native XR player, not a WebGL/WebXR browser build (which has
+        /// its own page for entering the ID).
+        /// </summary>
+        public bool UsesHeadsetKeypad =>
+            requireHeadsetIdEntry && PlatformDetector.IsXRActive &&
+            Application.platform != RuntimePlatform.WebGLPlayer;
+
+        /// <summary>
+        /// Starts the session with the ID entered on the headset keypad.
+        /// No-op unless the intake is waiting for an ID. Only A-Z, a-z and
+        /// 0-9 are kept (case is not changed), up to <see cref="MaxParticipantIdLength"/>.
+        /// </summary>
+        public void SubmitParticipantId(string id)
+        {
+            if (_phase != Phase.Intake || _waitingForVera)
+            {
+                return;
+            }
+
+            var sb = new System.Text.StringBuilder();
+            foreach (char ch in (id ?? "").Trim())
+            {
+                if (sb.Length >= MaxParticipantIdLength) break;
+                if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))
+                {
+                    sb.Append(ch);
+                }
+            }
+            string clean = sb.ToString();
+            if (clean.Length == 0)
+            {
+                Debug.LogWarning("[StudyIntake] Ignoring an empty participant ID from the keypad.");
+                return;
+            }
+
+            Debug.Log($"[StudyIntake] Participant ID entered on the headset keypad: {clean}");
+            Begin(clean, null, skipQuizzes: false);
+            StudyEventLogger.Instance?.LogEvent("participant_id_entered", "", "source=headset_keypad");
+        }
 
         /// <summary>True while a VERA-connected build waits for VERA's session.</summary>
         public bool IsConnectingToVera => _phase == Phase.Intake && _waitingForVera;
@@ -642,9 +713,12 @@ namespace NSFGrant.Session
                 // A browser headset run (WebXR) leaves VR and shows the survey
                 // in the page; the native Quest app has no browser page, so
                 // the researcher starts it.
+                // The browser (WebXR) message is unchanged; only the native
+                // app shows the ID so the researcher can open the post-survey.
+                string idNote = $" Participant ID: {session.ParticipantId}.";
                 return PostSurveyLink != null && BrowserTab.IsSupported
                     ? message + " Your final survey is opening in the browser - please continue there."
-                    : message + " Please remove the headset; the researcher will start the final questions.";
+                    : message + idNote + " Please remove the headset; the researcher will open the post-survey for this ID.";
             }
             return PostSurveyLink != null
                 ? message + " Please continue to the final survey."
