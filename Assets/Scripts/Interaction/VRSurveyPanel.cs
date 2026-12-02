@@ -78,7 +78,21 @@ namespace NSFGrant.Interaction
             public bool RowOptions;
             // Buttons stacked beside the picture (PDF zoom / pan).
             public readonly List<Option> SideOptions = new List<Option>();
+            // Rows of small keys (the participant ID keypad), drawn between
+            // the body text and Options.
+            public readonly List<List<Option>> KeyRows = new List<List<Option>>();
+            // Rebuilds (e.g. on each key press) keep the panel where it is.
+            public bool KeepPlacement;
         }
+
+        // Researcher-entered participant ID (native headset app only).
+        // Limitation: the keypad produces uppercase A-Z and 0-9 only, since
+        // the Qualtrics ID format isn't known; the read-back step shows the
+        // ID exactly as it will be stored so a mismatch is caught there.
+        private static readonly string[] KeypadRows =
+            { "0123456789", "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ" };
+        private string _idBuffer = "";
+        private bool _idConfirming;
 
         private Transform _root;
         private string _shownSignature;
@@ -135,8 +149,9 @@ namespace NSFGrant.Interaction
             // camera, which put the panel in the wrong spot.
             if (content.Signature != _shownSignature)
             {
+                bool firstShow = _shownSignature == null;
                 Rebuild(content);
-                PlaceInFrontOfHead();
+                if (firstShow || !content.KeepPlacement) PlaceInFrontOfHead();
             }
             else if (Camera.main != _placedWith)
             {
@@ -219,6 +234,10 @@ namespace NSFGrant.Interaction
                 c.Header = "UN SDG DISCOVERY HALL";
                 c.Body = "Connecting to the study server...";
             }
+            else if (intake != null && intake.IsAwaitingIntake && intake.UsesHeadsetKeypad)
+            {
+                AddKeypadContent(c);
+            }
             else if (intake != null && intake.IsAwaitingIntake)
             {
                 c.Header = "UN SDG DISCOVERY HALL";
@@ -242,8 +261,62 @@ namespace NSFGrant.Interaction
                .Append(c.Image != null ? "|img" : "");
             foreach (var o in c.Options) sig.Append('|').Append(o.Label).Append(o.Enabled ? '+' : '-');
             foreach (var o in c.SideOptions) sig.Append('|').Append(o.Label).Append(o.Enabled ? '+' : '-');
+            foreach (var row in c.KeyRows)
+            {
+                foreach (var o in row) sig.Append('|').Append(o.Label).Append(o.Enabled ? '+' : '-');
+            }
             c.Signature = sig.ToString();
             return c;
+        }
+
+        /// <summary>
+        /// The researcher's participant ID keypad (native headset app), then
+        /// a read-back step before the session starts.
+        /// </summary>
+        private void AddKeypadContent(Content c)
+        {
+            c.Header = "PARTICIPANT ID";
+            c.KeepPlacement = true;
+
+            if (_idConfirming && _idBuffer.Length > 0)
+            {
+                c.Body = $"You entered: {_idBuffer}. Is this correct?";
+                c.Options.Add(new Option { Label = "Yes, start", Enabled = true,
+                    OnChoose = () =>
+                    {
+                        _idConfirming = false;
+                        intake.SubmitParticipantId(_idBuffer);
+                    } });
+                c.Options.Add(new Option { Label = "Re-enter", Enabled = true,
+                    OnChoose = () => _idConfirming = false });
+                return;
+            }
+            _idConfirming = false;
+
+            c.Counter = $"{_idBuffer.Length} / {StudyIntake.MaxParticipantIdLength}";
+            c.Body = "Enter the Qualtrics participant ID:\n" + _idBuffer + "_";
+
+            bool hasText = _idBuffer.Length > 0;
+            bool canType = _idBuffer.Length < StudyIntake.MaxParticipantIdLength;
+            foreach (string chars in KeypadRows)
+            {
+                var row = new List<Option>();
+                foreach (char ch in chars)
+                {
+                    char key = ch;
+                    row.Add(new Option { Label = key.ToString(), Enabled = canType,
+                        OnChoose = () => _idBuffer += key });
+                }
+                c.KeyRows.Add(row);
+            }
+
+            c.RowOptions = true;
+            c.Options.Add(new Option { Label = "Backspace", Enabled = hasText,
+                OnChoose = () => _idBuffer = _idBuffer.Substring(0, _idBuffer.Length - 1) });
+            c.Options.Add(new Option { Label = "Clear", Enabled = hasText,
+                OnChoose = () => _idBuffer = "" });
+            c.Options.Add(new Option { Label = "Confirm", Enabled = hasText,
+                OnChoose = () => _idConfirming = true });
         }
 
         /// <summary>
@@ -351,7 +424,9 @@ namespace NSFGrant.Interaction
             float imageH = imageW * c.ImageAspect;
             float bodyH = img ? imageH : EstimateBodyHeight(c.Body);
             float optionsH = c.RowOptions ? buttonH + gap : c.Options.Count * (buttonH + gap);
-            float h = headerH + progressH + pad + bodyH + pad * 0.5f + optionsH + pad * 0.5f;
+            const float keyH = 0.085f, keyGap = 0.012f;
+            float keysH = c.KeyRows.Count * (keyH + keyGap);
+            float h = headerH + progressH + pad + bodyH + pad * 0.5f + keysH + optionsH + pad * 0.5f;
             float top = h / 2f;
             // Picture panels: content width = picture (+ side column).
             const float sideW = 0.25f, sideGap = 0.03f;
@@ -424,6 +499,36 @@ namespace NSFGrant.Interaction
                     TextAnchor.UpperLeft, FontStyle.Normal);
             }
             y -= bodyH + pad * 0.5f;
+
+            if (c.KeyRows.Count > 0)
+            {
+                // Keypad: a 10-column grid of keys, each row centred.
+                const int keyCols = 10;
+                float keyRowW = w - pad;
+                float kw = (keyRowW - keyGap * (keyCols - 1)) / keyCols;
+                foreach (var keyRow in c.KeyRows)
+                {
+                    float keyCy = y - keyH / 2f;
+                    float startX = -(keyRow.Count * kw + (keyRow.Count - 1) * keyGap) / 2f;
+                    for (int i = 0; i < keyRow.Count; i++)
+                    {
+                        var option = keyRow[i];
+                        float cx = startX + kw / 2f + i * (kw + keyGap);
+                        var quad = Quad("Key", new Vector3(cx, keyCy, 0f), new Vector2(kw, keyH),
+                            option.Enabled ? _buttonMat : _doneMat);
+                        var box = quad.AddComponent<BoxCollider>();
+                        box.size = new Vector3(1f, 1f, 0.02f);
+                        Label(option.Label, new Vector3(cx, keyCy, -0.005f), 0.03f,
+                            TextAnchor.MiddleCenter, FontStyle.Normal,
+                            option.Enabled ? Color.white : new Color(0.6f, 0.66f, 0.75f));
+                        if (option.Enabled)
+                        {
+                            _buttons.Add((box, quad.GetComponent<Renderer>(), option));
+                        }
+                    }
+                    y -= keyH + keyGap;
+                }
+            }
 
             if (c.RowOptions && c.Options.Count > 0)
             {
