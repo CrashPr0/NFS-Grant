@@ -13,11 +13,47 @@
 //    Some sites refuse to be framed and the frame would stay blank; C#
 //    passes an empty frame URL for the known ones (BrowserTab.ToFrameable)
 //    and the reader shows a notice pointing at this button instead.
+//
+// Survey mode (lockedFlag = 1, used for the mid-study questions): the survey
+// can't be abandoned by accident. "Back to the hall", Escape and the browser's
+// own Back are disabled until the survey reports it was submitted, because a
+// participant who left early had no way to reopen it from inside the headset
+// and the study could not continue. Qualtrics' End of Survey redirects to
+// StreamingAssets/survey-done.html (our own origin), which tells this page
+// by postMessage (framed) or localStorage (own tab). As a safety net a second
+// load of the frame - the redirect, wherever it points - unlocks the button
+// too, and "Open in new tab" always works.
 mergeInto(LibraryManager.library, {
-  NSFGrantShowReader: function (frameUrlPtr, openUrlPtr, titlePtr) {
+  NSFGrantSurveySubmitted: function () {
+    return (window.nsfSurveyState && window.nsfSurveyState.submitted) ? 1 : 0;
+  },
+
+  NSFGrantShowReader: function (frameUrlPtr, openUrlPtr, titlePtr, lockedFlag) {
+    var locked = lockedFlag !== 0;
     var frameUrl = UTF8ToString(frameUrlPtr);
     var openUrl = UTF8ToString(openUrlPtr);
     var title = UTF8ToString(titlePtr);
+
+    // Survey bookkeeping: one listener pair for the page's lifetime.
+    var state = window.nsfSurveyState || (window.nsfSurveyState = { submitted: 0, unlock: null });
+    if (!window.nsfSurveyListening) {
+      window.nsfSurveyListening = true;
+      var markDone = function () {
+        window.nsfSurveyState.submitted = 1;
+        if (window.nsfSurveyState.unlock) window.nsfSurveyState.unlock(true);
+      };
+      window.addEventListener('message', function (e) {
+        if (e.origin === window.location.origin && e.data && e.data.nsfSurvey === 'submitted') markDone();
+      });
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'nsf_mid_submitted' && e.newValue) markDone();
+      });
+    }
+    if (locked) {
+      state.submitted = 0;
+      try { window.localStorage.removeItem('nsf_mid_submitted'); } catch (e) { /* storage blocked */ }
+    }
+    state.unlock = null;
 
     // Give the mouse back first. The hall holds pointer lock for mouse-look,
     // and while it does the cursor is hidden and clicks can't reach the page
@@ -64,11 +100,16 @@ mergeInto(LibraryManager.library, {
     bar.appendChild(heading);
     bar.appendChild(newTab);
     bar.appendChild(back);
+    if (locked) back.style.display = 'none';
 
     var hint = document.createElement('div');
     hint.textContent = 'To go back into the headset, press Back to the hall, then the VR button. ' +
       'If this page stays blank, the site does not allow viewing here: use Open in new tab.';
     hint.style.cssText = 'padding:8px 16px;font-size:15px;color:#aab4c3;background:#171d29;';
+    if (locked) {
+      hint.textContent = 'Answer the questions and press Submit on the last page. ' +
+        'This screen stays open until they are submitted.';
+    }
 
     var frame;
     if (frameUrl) {
@@ -80,6 +121,12 @@ mergeInto(LibraryManager.library, {
       frame.referrerPolicy = 'strict-origin';
       frame.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture');
       frame.style.cssText = 'flex:1 1 auto;width:100%;border:0;background:#fff;';
+      var loads = 0;
+      frame.addEventListener('load', function () {
+        loads += 1;
+        // The first load is the survey; a second is the End of Survey redirect.
+        if (locked && loads >= 2) unlock(false);
+      });
     } else {
       // A site known to refuse framing: say so up front rather than show
       // an empty white box.
@@ -101,13 +148,35 @@ mergeInto(LibraryManager.library, {
       frame.appendChild(host);
     }
 
+    var guarding = locked;
+    function onPop() { if (guarding) history.pushState({ nsfReader: 1 }, '', window.location.href); }
+    function onLeave(e) { if (guarding) { e.preventDefault(); e.returnValue = ''; } }
+    function unlock(submitted) {
+      if (!guarding) return;
+      guarding = false;
+      back.style.display = '';
+      hint.textContent = submitted
+        ? 'Thank you - your answers were submitted. Press Back to the hall, then the VR button.'
+        : 'To go back into the headset, press Back to the hall, then the VR button.';
+    }
     function close() {
+      if (guarding) return;
       document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('beforeunload', onLeave);
+      if (state.unlock === unlock) state.unlock = null;
       if (root.parentNode) root.parentNode.removeChild(root);
     }
-    function onKey(e) { if (e.key === 'Escape') close(); }
+    function onKey(e) { if (e.key === 'Escape') { if (guarding) e.preventDefault(); else close(); } }
     back.addEventListener('click', close);
     document.addEventListener('keydown', onKey, true);
+    if (locked) {
+      // The browser's own Back would leave the study page (and the survey).
+      try { history.pushState({ nsfReader: 1 }, '', window.location.href); } catch (e) { /* ignore */ }
+      window.addEventListener('popstate', onPop);
+      window.addEventListener('beforeunload', onLeave);
+      state.unlock = unlock;
+    }
 
     root.appendChild(bar);
     root.appendChild(hint);

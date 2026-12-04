@@ -86,6 +86,9 @@ RuntimeActionBindings.json
 # ...except the vendored pdf.js and the PDF-mirror folder's README (see below)
 !/Assets/StreamingAssets/pdfjs/
 !/Assets/StreamingAssets/exhibit-pdfs/
+# ...and the page Qualtrics redirects to after the mid-study survey
+!/Assets/StreamingAssets/survey-done.html
+!/Assets/StreamingAssets/survey-done.html.meta
 
 # --- VERA login/build tokens - NEVER commit (public repo) ---
 /[Aa]ssets/VERA/Authentication/**/*.json

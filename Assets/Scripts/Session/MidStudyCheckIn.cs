@@ -109,6 +109,13 @@ namespace NSFGrant.Session
                 {
                     Completed = true;
                 }
+                // The Qualtrics survey reported it was submitted (its End of
+                // Survey redirect): the questions are done, no button needed.
+                if (!Completed && _viaQualtrics && _qualtricsOpened && BrowserTab.SurveySubmitted)
+                {
+                    Completed = true;
+                    StudyEventLogger.Instance?.LogEvent("mid_survey_returned", "", "detected=submitted");
+                }
                 return;
             }
 
@@ -164,7 +171,9 @@ namespace NSFGrant.Session
             _qualtricsOpened = true;
             StudyEventLogger.Instance?.LogEvent("mid_survey_opened", "",
                 $"source={(inReader ? "headset_reader" : "new_tab")}");
-            if (inReader) BrowserTab.OpenReader(_qualtricsLink, "Mid-study questions");
+            // In the headset the reader is locked until the survey is
+            // submitted: leaving early left no way back to it from inside VR.
+            if (inReader) BrowserTab.OpenReader(_qualtricsLink, "Mid-study questions", lockUntilSubmitted: true);
             else BrowserTab.OpenInNewTab(_qualtricsLink);
         }
 
@@ -196,7 +205,7 @@ namespace NSFGrant.Session
             float y = cardY + headerH + pad;
             GUI.Label(new Rect(x, y, w, bodyH),
                       _qualtricsOpened
-                          ? "Finish the questions in the other tab, then come back here and continue exploring."
+                          ? "Finish the questions in the other tab, then come back here and continue exploring. This closes by itself once they are submitted."
                           : "Please pause to answer four short questions. They open in a new tab; come back here afterwards to continue exploring.",
                       StudyGuiKit.BodyStyle(baseUnit));
             y += bodyH + gap;

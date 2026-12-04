@@ -31,8 +31,29 @@ namespace NSFGrant.Core
         private static extern void NSFGrantOpenUrlInNewTab(string url);
 
         [DllImport("__Internal")]
-        private static extern void NSFGrantShowReader(string frameUrl, string openUrl, string title);
+        private static extern void NSFGrantShowReader(string frameUrl, string openUrl, string title, int locked);
+
+        [DllImport("__Internal")]
+        private static extern int NSFGrantSurveySubmitted();
 #endif
+
+        /// <summary>
+        /// True once the survey shown by <c>OpenReader(..., lockUntilSubmitted: true)</c>
+        /// (or opened in its own tab) has reported it was submitted: Qualtrics'
+        /// End of Survey redirects to StreamingAssets/survey-done.html, which
+        /// tells the study page. Always false outside a browser build.
+        /// </summary>
+        public static bool SurveySubmitted
+        {
+            get
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                return NSFGrantSurveySubmitted() == 1;
+#else
+                return false;
+#endif
+            }
+        }
 
         /// <summary>True in a browser build (new tabs and the reader exist).</summary>
         public static bool IsSupported => Application.platform == RuntimePlatform.WebGLPlayer;
@@ -99,8 +120,11 @@ namespace NSFGrant.Core
         /// <summary>
         /// Ends any immersive session and shows <paramref name="url"/> in the
         /// in-page reader (browser builds); elsewhere just opens it.
+        /// With <paramref name="lockUntilSubmitted"/> (a survey) the reader's
+        /// Back button, Escape and the browser's Back stay disabled until the
+        /// survey reports it was submitted (see <see cref="SurveySubmitted"/>).
         /// </summary>
-        public static void OpenReader(string url, string title = null)
+        public static void OpenReader(string url, string title = null, bool lockUntilSubmitted = false)
         {
             if (string.IsNullOrEmpty(url))
             {
@@ -115,7 +139,7 @@ namespace NSFGrant.Core
             // away (NSFGrantShowReader also drops the browser's pointer lock).
             Cursor.lockState = CursorLockMode.None;
             NSFGrant.WebXRAdapter.WebXRInput.ExitVR();
-            NSFGrantShowReader(frameUrl, url, title ?? "");
+            NSFGrantShowReader(frameUrl, url, title ?? "", lockUntilSubmitted ? 1 : 0);
 #else
             Application.OpenURL(url);
 #endif
