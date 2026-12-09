@@ -149,6 +149,14 @@ namespace VERA
         public static bool sessionInProgress { get { return VERALogger.Instance != null && VERALogger.Instance.sessionInProgress; } }
 
         /// <summary>
+        /// Whether recorded rows can reach the server. A session can be in
+        /// progress without a participant ID, and every upload is then skipped.
+        /// </summary>
+        public static bool canUpload =>
+            VERALogger.Instance != null && VERALogger.Instance.activeParticipant != null &&
+            !string.IsNullOrEmpty(VERALogger.Instance.activeParticipant.participantUUID);
+
+        /// <summary>
         /// Obsolete. Use sessionInProgress instead.
         /// </summary>
         [Obsolete("Use sessionInProgress instead.")]

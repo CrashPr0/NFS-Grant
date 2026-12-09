@@ -70,16 +70,16 @@ namespace NSFGrant.Vera
 
         /// <summary>
         /// VERA has a participant session running (portal IDs received and the
-        /// participant created). VERASessionManager.initialized alone only means
-        /// the logger is up; the participant doesn't exist yet, so reading its
-        /// ID then throws.
+        /// participant created) and can upload for it.
+        /// VERASessionManager.initialized alone only means the logger is up;
+        /// the participant doesn't exist yet, so reading its ID then throws.
         /// </summary>
         public static bool IsReady
         {
             get
             {
 #if VERAFile_Experiment_Telemetry
-                return VERASessionManager.sessionInProgress;
+                return VERASessionManager.sessionInProgress && VERASessionManager.canUpload;
 #else
                 return false;
 #endif
@@ -87,17 +87,21 @@ namespace NSFGrant.Vera
         }
 
         /// <summary>VERA is recording this participant's session.</summary>
-        public static bool IsCollecting
-        {
-            get
-            {
-#if VERAFile_Experiment_Telemetry
-                return VERASessionManager.sessionInProgress;
-#else
-                return false;
-#endif
-            }
-        }
+        public static bool IsCollecting => IsReady;
+
+        /// <summary>
+        /// This browser build is running on VERA's own participant page.
+        /// Unlike <see cref="IsVeraHostedWeb"/> it is true before any session
+        /// exists, so startup can tell "VERA is slow" from "not on VERA".
+        /// </summary>
+        public static bool OnVeraPage =>
+            Application.platform == RuntimePlatform.WebGLPlayer && IsVeraUrl(Application.absoluteURL);
+
+        /// <summary>True for a vera-xr.io address (or a subdomain of it).</summary>
+        public static bool IsVeraUrl(string url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+            (uri.Host.Equals("vera-xr.io", StringComparison.OrdinalIgnoreCase) ||
+             uri.Host.EndsWith(".vera-xr.io", StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         /// A browser session launched from a VERA participant link. VERA's

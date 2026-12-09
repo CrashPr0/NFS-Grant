@@ -91,6 +91,7 @@ namespace NSFGrant.Session
         private bool _skipSurveys;
         private bool _confirmFinish;
         private bool _waitingForVera;
+        private bool _veraSlow;
         private QuizDefinition _knowledgeTest;
         private MidStudyCheckIn _midStudy;
         private float _explorationStart;
@@ -134,9 +135,19 @@ namespace NSFGrant.Session
         private IEnumerator BeginFromVera()
         {
             _waitingForVera = true;
+            // On VERA's own page, carrying on without a session would lose the
+            // participant's data, so wait for it there and say so when it is
+            // slow. Anywhere else (a Pages link, a local test) no session is
+            // coming, so give up after the wait.
+            bool needsVera = VeraSession.OnVeraPage;
             float deadline = Time.realtimeSinceStartup + veraWaitSeconds;
-            while (!VeraSession.IsReady && Time.realtimeSinceStartup < deadline)
+            while (!VeraSession.IsReady && (needsVera || Time.realtimeSinceStartup < deadline))
             {
+                if (needsVera && !_veraSlow && Time.realtimeSinceStartup >= deadline)
+                {
+                    _veraSlow = true;
+                    Debug.LogWarning($"[StudyIntake] No VERA session after {veraWaitSeconds:F0}s; still waiting.");
+                }
                 yield return null;
             }
             _waitingForVera = false;
@@ -342,6 +353,12 @@ namespace NSFGrant.Session
 
         /// <summary>True while a VERA-connected build waits for VERA's session.</summary>
         public bool IsConnectingToVera => _phase == Phase.Intake && _waitingForVera;
+
+        /// <summary>What to show while <see cref="IsConnectingToVera"/>.</summary>
+        public string ConnectingMessage => _veraSlow
+            ? "Still connecting to the study server. If this stays, tell the researcher, " +
+              "leave VR and reload the page."
+            : "Connecting to the study server...";
 
         /// <summary>True once the whole flow has finished.</summary>
         public bool IsDone => _phase == Phase.Done;
@@ -593,7 +610,7 @@ namespace NSFGrant.Session
             float baseUnit = StudyGuiKit.BaseUnit();
             float pad = 30f * baseUnit;
             float headerH = 64f * baseUnit;
-            float bodyH = 48f * baseUnit;
+            float bodyH = (_veraSlow ? 120f : 48f) * baseUnit;
             float cardW = Mathf.Min(520f * baseUnit, Screen.width - 60f);
             float cardH = headerH + pad + bodyH + pad;
             float cardX = (Screen.width - cardW) * 0.5f;
@@ -605,7 +622,7 @@ namespace NSFGrant.Session
             GUI.Label(new Rect(cardX + pad, cardY, cardW - pad * 2f, headerH),
                       "UN SDG Discovery Hall", StudyGuiKit.TitleStyle(baseUnit));
             GUI.Label(new Rect(cardX + pad, cardY + headerH + pad, cardW - pad * 2f, bodyH),
-                      "Connecting to the study server...", StudyGuiKit.BodyStyle(baseUnit));
+                      ConnectingMessage, StudyGuiKit.BodyStyle(baseUnit));
         }
 
         /// <summary>

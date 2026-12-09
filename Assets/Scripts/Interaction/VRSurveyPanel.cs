@@ -232,7 +232,7 @@ namespace NSFGrant.Interaction
             else if (intake != null && intake.IsConnectingToVera)
             {
                 c.Header = "UN SDG DISCOVERY HALL";
-                c.Body = "Connecting to the study server...";
+                c.Body = intake.ConnectingMessage;
             }
             else if (intake != null && intake.IsAwaitingIntake && intake.UsesHeadsetKeypad)
             {
