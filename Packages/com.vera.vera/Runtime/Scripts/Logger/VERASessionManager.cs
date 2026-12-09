@@ -15,6 +15,12 @@ namespace VERA
     /// </summary>
     public static class VERASessionManager
     {
+        /// <summary>
+        /// Local patch (NFS-Grant): independent variable name to the level a
+        /// session starts on, instead of the portal's first level. Set before
+        /// the session starts.
+        /// </summary>
+        public static readonly Dictionary<string, string> StartingConditions = new Dictionary<string, string>();
 
         /// <summary>
         /// The current participant's short ID as assigned by the server (e.g. "1", "P1").

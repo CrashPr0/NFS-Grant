@@ -1509,7 +1509,22 @@ namespace VERA
                 }
             }
 
+            // Local patch (NFS-Grant): apply the app's starting levels before
+            // telemetry begins, so no row carries the portal's first level.
+            ApplyStartingConditions(VERASessionManager.StartingConditions, conditionsCache, conditionEncodingLookup);
+
             VERADebugger.Log("Experiment conditions initialized successfully with " + conditionsCache.Count + " independent variables. Conditions: " + GetExperimentConditions(), "VERA Logger", DebugPreference.Informative);
+        }
+
+        // Local patch (NFS-Grant). A level the variable doesn't have is ignored.
+        private static void ApplyStartingConditions(Dictionary<string, string> starting,
+            Dictionary<string, string> cache, Dictionary<string, Dictionary<string, string>> levels)
+        {
+            foreach (var start in starting)
+            {
+                if (levels.TryGetValue(start.Key, out var known) && known.ContainsKey(start.Value))
+                    cache[start.Key] = start.Value;
+            }
         }
 
         // Syncs a single independent variable's selected condition to the server

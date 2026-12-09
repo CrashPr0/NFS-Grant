@@ -29,6 +29,21 @@ namespace NSFGrant.Vera
         private static bool? _buildConnected;
         private static string _experimentName;
 
+#if VERAIV_Condition
+        // VERA starts a session on the portal's first level and records
+        // telemetry before the app can call SetCondition, so name the fixed
+        // condition up front.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void SetStartingCondition()
+        {
+            var fixedCondition = NSFGrant.Core.StudyProtocol.FixedCondition;
+            if (fixedCondition.HasValue)
+            {
+                VERASessionManager.StartingConditions["Condition"] = fixedCondition.Value.ToString();
+            }
+        }
+#endif
+
         /// <summary>
         /// True when this build was made from an editor signed in to VERA with
         /// an active experiment (VERA writes that state into the build as the
