@@ -63,6 +63,18 @@ namespace NSFGrant.EditorTools
             // manifest merge.
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
             PrepareScene();
+            // Without an XR loader the APK builds and installs but never
+            // enters VR, so make sure it is on and stop if it is not.
+            EnableXrLoader(BuildTargetGroup.Android, "Unity.XR.Oculus.OculusLoader");
+            AssetDatabase.SaveAssets();
+            if (!EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey,
+                    out XRGeneralSettingsPerBuildTarget perTarget) || perTarget == null ||
+                perTarget.SettingsForBuildTarget(BuildTargetGroup.Android)?.Manager?.activeLoaders.Count is not > 0)
+            {
+                Debug.LogError("[CiTools] No XR loader for Android, so the app would not run in VR.");
+                EditorApplication.Exit(1);
+                return;
+            }
             EditorUserBuildSettings.buildAppBundle = false;
             Run(new BuildPlayerOptions
             {
@@ -328,6 +340,16 @@ namespace NSFGrant.EditorTools
 
         private static void Run(BuildPlayerOptions options)
         {
+            // Switching platform mid-build produced web builds that render
+            // black in VR, so Unity has to start with -buildTarget.
+            if (EditorUserBuildSettings.activeBuildTarget != options.target)
+            {
+                Debug.LogError($"[CiTools] Unity is on {EditorUserBuildSettings.activeBuildTarget}, " +
+                               $"not {options.target}. Use scripts/unity-tasks.sh, or pass " +
+                               $"-buildTarget {options.target}.");
+                EditorApplication.Exit(1);
+                return;
+            }
             if (!IncludeRuntimeShaders())
             {
                 EditorApplication.Exit(1);

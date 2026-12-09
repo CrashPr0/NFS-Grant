@@ -19,10 +19,11 @@
 // own Back are disabled until the survey reports it was submitted, because a
 // participant who left early had no way to reopen it from inside the headset
 // and the study could not continue. Qualtrics' End of Survey redirects to
-// StreamingAssets/survey-done.html (our own origin), which tells this page
-// by postMessage (framed) or localStorage (own tab). As a safety net a second
-// load of the frame - the redirect, wherever it points - unlocks the button
-// too, and "Open in new tab" always works.
+// StreamingAssets/survey-done.html, which tells this page by postMessage
+// (framed; works even when the study is hosted on another site, such as VERA)
+// or localStorage (own tab, same site only). So a participant can never be
+// trapped, the button also comes back when the frame loads a second time (the
+// redirect, wherever it points) or after two minutes (redirect not set up).
 mergeInto(LibraryManager.library, {
   NSFGrantSurveySubmitted: function () {
     return (window.nsfSurveyState && window.nsfSurveyState.submitted) ? 1 : 0;
@@ -43,7 +44,10 @@ mergeInto(LibraryManager.library, {
         if (window.nsfSurveyState.unlock) window.nsfSurveyState.unlock(true);
       };
       window.addEventListener('message', function (e) {
-        if (e.origin === window.location.origin && e.data && e.data.nsfSurvey === 'submitted') markDone();
+        // Trust only the page inside the reader's own frame. Its site may
+        // differ from ours (the study can be hosted on VERA).
+        var f = document.querySelector('#nsf-reader iframe');
+        if (f && e.source === f.contentWindow && e.data && e.data.nsfSurvey === 'submitted') markDone();
       });
       window.addEventListener('storage', function (e) {
         if (e.key === 'nsf_mid_submitted' && e.newValue) markDone();
@@ -149,15 +153,20 @@ mergeInto(LibraryManager.library, {
     }
 
     var guarding = locked;
+    var releaseTimer = 0;
     function onPop() { if (guarding) history.pushState({ nsfReader: 1 }, '', window.location.href); }
     function onLeave(e) { if (guarding) { e.preventDefault(); e.returnValue = ''; } }
     function unlock(submitted) {
+      if (submitted && !guarding) {
+        hint.textContent = 'Thank you - your answers were submitted. Press Back to the hall, then the VR button.';
+      }
       if (!guarding) return;
       guarding = false;
+      clearTimeout(releaseTimer);
       back.style.display = '';
       hint.textContent = submitted
         ? 'Thank you - your answers were submitted. Press Back to the hall, then the VR button.'
-        : 'To go back into the headset, press Back to the hall, then the VR button.';
+        : 'Finished? Make sure you pressed Submit, then Back to the hall and the VR button.';
     }
     function close() {
       if (guarding) return;
@@ -176,6 +185,7 @@ mergeInto(LibraryManager.library, {
       window.addEventListener('popstate', onPop);
       window.addEventListener('beforeunload', onLeave);
       state.unlock = unlock;
+      releaseTimer = setTimeout(function () { unlock(false); }, 120000);
     }
 
     root.appendChild(bar);

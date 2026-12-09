@@ -80,6 +80,13 @@ namespace NSFGrant.Logging
                 return;
             }
 
+            // Covers the VERA copy too: its rows are sent from the end of
+            // this method.
+            if (!StudyProtocol.CollectBrowserMovement && !PlatformDetector.IsXRActive)
+            {
+                return;
+            }
+
             if (!StudyProtocol.CollectGazeMeasures)
             {
                 var none = new Vector3(float.NaN, float.NaN, float.NaN);

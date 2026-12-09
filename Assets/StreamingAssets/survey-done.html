@@ -11,7 +11,8 @@
     - framed in the study page's reader  -> window.postMessage to the parent
     - opened in its own tab              -> localStorage (the study tab listens
                                             for the "storage" event)
-  Same origin as the study page, so neither route needs any server.
+  Neither route needs a server. The localStorage route only works when the
+  study page is on this same site.
 -->
 <style>
   html, body { height: 100%; margin: 0; }
@@ -33,7 +34,9 @@
   try { window.localStorage.setItem('nsf_mid_submitted', String(Date.now())); } catch (e) { /* storage blocked */ }
   try {
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ nsfSurvey: 'submitted' }, window.location.origin);
+      // '*' because the study page may be on another site (VERA); the message
+      // carries no data, and the reader only trusts its own frame.
+      window.parent.postMessage({ nsfSurvey: 'submitted' }, '*');
     }
   } catch (e) { /* not framed by the study page */ }
 })();

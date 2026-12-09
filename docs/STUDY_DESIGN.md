@@ -38,14 +38,14 @@ session, or programmatically (URL parameter / VERA assignment).
 | Camera position & orientation (continuous) | `head_pos_*` / `head_rot_*` columns in `gaze_*.csv` (both rigs) |
 | Look-at relationships / attention to agents & objects | `hit_target` column (gaze raycast), incl. docent placeholders |
 | Clicks with 2D screen coords + 3D world position (laptop) | `DesktopInteractor` → `events_*.csv` (`click`, `object_activated`) |
-| Key presses (laptop) | `DesktopInteractor` → `key_press` events |
+| Key presses (laptop) | Not recorded (not in the IRB 26-285 consent forms) |
 | Object selection in VR | `VRInteractor` (gaze + trigger) → `object_activated` events |
 | Interactivity rates per object | `InteractableObject.ActivationCount` (summary CSV) |
 | Time spent per SDG station | `SdgStation` (`station_enter`/`station_exit` events + summary) |
 | Navigation path | Ordered `station_enter` events + continuous head positions. In VR, `teleport`/`vr_snap_turn` events mark discontinuous jumps in the head-position trace — filter them out (or treat as segment boundaries) before computing continuous-path metrics like path length. |
 | Use of help/avatar guidance | `docent_suggest` / `docent_target_reached` events |
 | Pre/post knowledge questions | `QuizDefinition` + `QuizRunner` (`quiz_response` events) — or VERA's survey tools |
-| Low-rate screenshots (video too heavy) | `ScreenshotCapture` (enabled by the builder; 10 s interval, downscaled). Fully asynchronous — GPU downscale, async readback, worker-thread PNG encode — because the original synchronous version froze the headset for seconds per capture (perceived as tracking loss). `RemoteDataUploader` ships the PNGs with the CSVs; connect it to Google Drive via `docs/GOOGLE_DRIVE_SETUP.md`. |
+| Low-rate screenshots | **Off for IRB 26-285** (`StudyProtocol.CollectScreenshots`): neither consent form lists images of the participant's view. `ScreenshotCapture` stays in the project; turning it on needs an IRB modification. |
 | Think-aloud recordings | Out of scope in-app — record via Zoom/room mic per protocol |
 | Biometrics (HRV, pupil dilation) | Not available on Quest hardware via public APIs; revisit with VERA team |
 
@@ -88,12 +88,18 @@ fallback.
 
 ## Data files (per session)
 
+Under IRB 26-285 the per-frame file holds **head pose only, and only while a
+headset is active**; browser sessions record exploration time and zone
+interactions in the event log. The public web page sends nothing for a visitor
+who arrives without the consent survey's `?pid=` link, so add `?pid=TEST` when
+testing uploads there.
+
 | File | Contents |
 |---|---|
 | `gaze_<id>_<utc>.csv` | Continuous per-frame samples: head pose, gaze ray, source, confidence, fixations, gaze hits |
 | `events_<id>_<utc>.csv` | Discrete events: clicks (screen + world coords), key presses, station enter/exit, docent guidance, quiz responses, session lifecycle |
 | `summary_<id>_<utc>.csv` | Per-target dwell/looks (with format + station), per-station time/visits, per-object activation counts |
-| `screenshots/*.png` | Low-rate stills (enabled; uploaded with the CSVs) |
+| `screenshots/*.png` | Not produced (see `StudyProtocol.CollectScreenshots`) |
 
 ## Station content
 

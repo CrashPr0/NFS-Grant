@@ -49,7 +49,8 @@ namespace NSFGrant.Session
         private bool _qualtricsOpened;
         private string _qualtricsLink;
 
-        /// <summary>True once M1-M4 have all been answered or declined.</summary>
+        /// <summary>True once M1-M4 have all been answered or declined, or
+        /// were skipped for a visitor without a consent link.</summary>
         public bool Completed { get; private set; }
 
         /// <summary>True while the M1-M4 panel is up.</summary>
@@ -145,6 +146,13 @@ namespace NSFGrant.Session
             if (_explored.Count >= 2 && !VRSurveyPanel.IsOpen && !VRWebPanel.IsOpen && !_quiz.IsVisible)
             {
                 _shown = true;
+                // No consent link: ask nothing, in Qualtrics or in-app, and
+                // carry on as if the check-in were over.
+                if (StudyIntake.IsAnonymousVisit)
+                {
+                    Completed = true;
+                    return;
+                }
                 _qualtricsLink = _intake.MidSurveyLink;
                 _viaQualtrics = _qualtricsLink != null && BrowserTab.IsSupported;
                 StudyEventLogger.Instance?.LogEvent("mid_survey_trigger", "",

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
+using NSFGrant.Core;
 
 namespace NSFGrant.Logging
 {
@@ -27,6 +28,9 @@ namespace NSFGrant.Logging
     ///
     /// Budget storage: at the default 10 s interval a 20-minute session
     /// produces ~120 frames.
+    ///
+    /// Off for IRB 26-285 (<see cref="StudyProtocol.CollectScreenshots"/>);
+    /// turning it on needs an IRB modification first.
     /// </summary>
     public class ScreenshotCapture : MonoBehaviour
     {
@@ -45,7 +49,7 @@ namespace NSFGrant.Logging
 
         public void StartCapture(string participantId)
         {
-            if (!captureEnabled)
+            if (!StudyProtocol.CollectScreenshots || !captureEnabled)
             {
                 return;
             }

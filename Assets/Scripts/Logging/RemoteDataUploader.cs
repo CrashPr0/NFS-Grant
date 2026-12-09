@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
+using NSFGrant.Core;
 
 namespace NSFGrant.Logging
 {
@@ -46,7 +47,7 @@ namespace NSFGrant.Logging
     /// </summary>
     public class RemoteDataUploader : MonoBehaviour
     {
-        public enum UploadStatus { Disabled, Idle, Uploading, Done, Failed }
+        public enum UploadStatus { Disabled, Idle, Uploading, Done, Failed, NotRecorded }
 
         [Tooltip("Google Apps Script Web App URL (or any HTTP endpoint). Empty disables upload.")]
         [SerializeField] private string endpointUrl = "";
@@ -76,7 +77,26 @@ namespace NSFGrant.Logging
         /// <summary>Upload state of the finished session (for the completion screens).</summary>
         public static UploadStatus FinalStatus { get; private set; } = UploadStatus.Disabled;
 
-        public bool UploadEnabled => !string.IsNullOrEmpty(endpointUrl) && PlatformAllowed;
+        public bool UploadEnabled =>
+            !string.IsNullOrEmpty(endpointUrl) && PlatformAllowed && !_anonymousVisit;
+
+        // Set per session: see IsAnonymousPublicVisit.
+        private bool _anonymousVisit;
+
+        /// <summary>
+        /// Someone who opened the public web page without the consent survey's
+        /// ?pid= link has not agreed to take part, so nothing is sent. Other
+        /// hosts keep uploading: a VERA-hosted participant has consented on
+        /// VERA even if VERA's session then failed to start.
+        /// </summary>
+        public static bool IsAnonymousPublicVisit(string participantId, string pageUrl) =>
+            participantId != null
+            && participantId.StartsWith(StudyProtocol.UnlinkedIdPrefix, StringComparison.Ordinal)
+            && Uri.TryCreate(pageUrl, UriKind.Absolute, out var page)
+            && page.Host.EndsWith(".github.io", StringComparison.OrdinalIgnoreCase);
+
+        private UploadStatus OffStatus =>
+            _anonymousVisit ? UploadStatus.NotRecorded : UploadStatus.Disabled;
 
         private bool PlatformAllowed
         {
@@ -134,7 +154,8 @@ namespace NSFGrant.Logging
             _finalDone = false;
             _checkpointPending = false;
             _nextFinalRetry = float.MaxValue;
-            FinalStatus = UploadEnabled ? UploadStatus.Idle : UploadStatus.Disabled;
+            _anonymousVisit = IsAnonymousPublicVisit(participantId, Application.absoluteURL);
+            FinalStatus = UploadEnabled ? UploadStatus.Idle : OffStatus;
             _nextCheckpoint = checkpointIntervalSeconds > 0f
                 ? Time.unscaledTime + checkpointIntervalSeconds
                 : float.MaxValue;
@@ -148,7 +169,7 @@ namespace NSFGrant.Logging
         {
             if (!UploadEnabled)
             {
-                FinalStatus = UploadStatus.Disabled;
+                FinalStatus = OffStatus;
                 return;
             }
             _sessionStartUtc ??= sessionStartUtc;

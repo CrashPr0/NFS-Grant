@@ -20,9 +20,11 @@ questions complete and the reader unlocks.
 - Framed in the reader: `postMessage` to the study page.
 - Opened in its own tab (flat browser, "Open in new tab"): `localStorage`, which
   the study tab hears through the `storage` event.
-- Safety net: if the frame loads a second time (the redirect, wherever it
-  points) the Back button unlocks even without the message, so a mis-set
-  redirect can't trap a participant. "Open in new tab" always works.
+- Safety nets, so nobody can be trapped: the Back button also comes back if
+  the frame loads a second time (the redirect, wherever it points) or after two
+  minutes (redirect not set up). "Open in new tab" always works.
+- On another host (a VERA participant link) the framed message still works;
+  the own-tab `localStorage` route does not.
 
 `sjsu.qualtrics.com/?nsf_mid=submitted` would also unlock the reader (second
 load), but only our own page reports "submitted" to the study.

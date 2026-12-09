@@ -83,15 +83,22 @@ namespace NSFGrant.EditorTools
                 ? ovrRig.centerEyeAnchor
                 : rig.transform;
 
-            var leftGazeGo = new GameObject("LeftEyeGaze");
-            leftGazeGo.transform.SetParent(centerEye, false);
-            leftEye = leftGazeGo.AddComponent<OVREyeGaze>();
-            leftEye.Eye = OVREyeGaze.EyeId.Left;
+            // IRB 26-285: no eye-gaze measures. These components start the
+            // eye tracker as soon as they wake, so leave them out entirely.
+            leftEye = null;
+            rightEye = null;
+            if (NSFGrant.Core.StudyProtocol.CollectGazeMeasures)
+            {
+                var leftGazeGo = new GameObject("LeftEyeGaze");
+                leftGazeGo.transform.SetParent(centerEye, false);
+                leftEye = leftGazeGo.AddComponent<OVREyeGaze>();
+                leftEye.Eye = OVREyeGaze.EyeId.Left;
 
-            var rightGazeGo = new GameObject("RightEyeGaze");
-            rightGazeGo.transform.SetParent(centerEye, false);
-            rightEye = rightGazeGo.AddComponent<OVREyeGaze>();
-            rightEye.Eye = OVREyeGaze.EyeId.Right;
+                var rightGazeGo = new GameObject("RightEyeGaze");
+                rightGazeGo.transform.SetParent(centerEye, false);
+                rightEye = rightGazeGo.AddComponent<OVREyeGaze>();
+                rightEye.Eye = OVREyeGaze.EyeId.Right;
+            }
 
             return rig;
         }

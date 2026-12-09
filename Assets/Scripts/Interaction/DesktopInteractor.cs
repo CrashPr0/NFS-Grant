@@ -5,11 +5,12 @@ using NSFGrant.UI;
 namespace NSFGrant.Interaction
 {
     /// <summary>
-    /// Mouse and keyboard capture for the laptop/WebGL participant group.
+    /// Mouse capture for the laptop/WebGL participant group.
     /// Per the VERA meeting, desktop participants contribute richer pointer
     /// data than headset users: every click is logged with its 2D screen
     /// coordinates and, when it hits scene geometry, the 3D world position
-    /// and object under the cursor. Typed keys are logged as key_press events.
+    /// and object under the cursor. Typed characters are never recorded
+    /// (not in the IRB 26-285 consent forms).
     /// The object under the cursor is also reported as hovered, so it can
     /// show that it is clickable (<see cref="InteractionHighlight"/>).
     /// While the mouse is captured (DesktopPlayerController) the pointer is
@@ -53,12 +54,6 @@ namespace NSFGrant.Interaction
                 (DesktopPlayerController.AimFromCenter || !StudyGuiKit.PointerOverHud))
             {
                 HandleClick();
-            }
-
-            // Input.inputString holds printable characters typed this frame.
-            if (!string.IsNullOrEmpty(Input.inputString))
-            {
-                StudyEventLogger.Instance?.LogEvent("key_press", "", $"keys={Input.inputString}");
             }
         }
 

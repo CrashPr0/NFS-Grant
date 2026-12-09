@@ -68,11 +68,11 @@ Drive access; the media-download step only re-fetches missing files.
    `Edit > Project Settings > Meta XR` (or the popup that appears) and click
    **Fix All / Apply All**. This configures XR Plug-in Management, graphics
    settings, and the Android manifest for Quest.
-4. **Enable eye tracking (Quest Pro)**: in `Edit > Project Settings > Meta XR`
-   (or on the `OVRManager` component's *Quest Features > Permission Requests*),
-   set **Eye Tracking Support** to **Supported**. This adds
-   `com.oculus.permission.EYE_TRACKING` to the manifest; the app requests it
-   at runtime.
+4. **Leave eye tracking off**: IRB 26-285 collects no eye-gaze data, so
+   **Eye Tracking Support** stays **None** in `Edit > Project Settings >
+   Meta XR` and the app never asks for it
+   (`StudyProtocol.CollectGazeMeasures`). Changing this needs an IRB
+   modification first.
 5. **Build the study scene**: from the menu bar run
    **`NSF Grant > Build Discovery Hall Scene`**. This generates
    `Assets/Scenes/DiscoveryHall.unity` containing:

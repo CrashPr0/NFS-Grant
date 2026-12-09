@@ -193,7 +193,7 @@ namespace NSFGrant.Session
                     if (string.IsNullOrEmpty(pid))
                     {
                         // A browser participant is never asked to type an ID.
-                        pid = "W-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                        pid = StudyProtocol.UnlinkedIdPrefix + Guid.NewGuid().ToString("N").Substring(0, 8);
                         Debug.LogWarning($"[StudyIntake] No ?pid= in the link; generated {pid}.");
                     }
                     else
@@ -659,6 +659,11 @@ namespace NSFGrant.Session
             }
         }
 
+        // No consent link: no survey is offered either (see
+        // RemoteDataUploader.IsAnonymousPublicVisit).
+        internal static bool IsAnonymousVisit =>
+            RemoteDataUploader.FinalStatus == RemoteDataUploader.UploadStatus.NotRecorded;
+
         /// <summary>
         /// Completion text that reflects the web upload: participants must
         /// not close the page until their data has actually reached the
@@ -672,7 +677,7 @@ namespace NSFGrant.Session
         {
             get
             {
-                if (!questionnairesInQualtrics || string.IsNullOrWhiteSpace(postSurveyUrl))
+                if (IsAnonymousVisit || !questionnairesInQualtrics || string.IsNullOrWhiteSpace(postSurveyUrl))
                 {
                     return null;
                 }
@@ -688,7 +693,7 @@ namespace NSFGrant.Session
         {
             get
             {
-                if (!questionnairesInQualtrics || string.IsNullOrWhiteSpace(midSurveyUrl))
+                if (IsAnonymousVisit || !questionnairesInQualtrics || string.IsNullOrWhiteSpace(midSurveyUrl))
                 {
                     return null;
                 }
@@ -703,7 +708,7 @@ namespace NSFGrant.Session
         public string DoneMessage(bool inHeadset)
         {
             string message = CompletionMessage();
-            if (!questionnairesInQualtrics)
+            if (IsAnonymousVisit || !questionnairesInQualtrics)
             {
                 return message;
             }
@@ -729,6 +734,9 @@ namespace NSFGrant.Session
         {
             switch (RemoteDataUploader.FinalStatus)
             {
+                case RemoteDataUploader.UploadStatus.NotRecorded:
+                    return "Thank you for visiting! This visit was not saved because it did " +
+                           "not start from the study's consent form.";
                 case RemoteDataUploader.UploadStatus.Uploading:
                 case RemoteDataUploader.UploadStatus.Idle:
                     return "Thank you for participating! Saving your responses... " +

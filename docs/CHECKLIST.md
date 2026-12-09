@@ -128,7 +128,8 @@ Relayed from the team. Status: [x] done, [~] needs a decision before build,
       reads an events_*.csv and renders a top-down world heatmap + a
       screen-space heatmap + per-AOI click counts. Offline only; no runtime
       impact. (Verify against a real session CSV once we have one.)
-- [x] **Recording → Drive (enable screenshots + upload)** — screenshot
+- [x] **Recording → Drive (enable screenshots + upload)** — *screenshots
+      switched off 2026-12-08: not in the approved consent forms.* Was: screenshot
       capture is ON in the built scene; `RemoteDataUploader` POSTs the PNG
       stills alongside the CSVs. **Google Drive connector:** deploy the Apps
       Script Web App in `docs/GOOGLE_DRIVE_SETUP.md`, paste its URL + token

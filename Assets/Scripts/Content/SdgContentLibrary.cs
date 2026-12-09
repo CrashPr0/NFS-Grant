@@ -133,7 +133,7 @@ namespace NSFGrant.Content
                 DocentName = "MINERVA",
                 DocentGreeting =
                     "Hello! I am MINERVA, named after the Roman goddess of wisdom.\n" +
-                    "Ask me about SDG 4, quality education, and how libraries\n" +
+                    "This room is about SDG 4, quality education, and how libraries\n" +
                     "support lifelong learning.",
                 DocentInstructions =
                     "You are a helpful assistant trying to help users with simple " +
@@ -197,7 +197,7 @@ namespace NSFGrant.Content
                 DocentName = "HINA",
                 DocentGreeting =
                     "Welcome! I am HINA, named after the Polynesian deity associated\n" +
-                    "with creation and resilience. Ask me about sustainable cities,\n" +
+                    "with creation and resilience. This room is about sustainable cities,\n" +
                     "infrastructure, and the libraries that anchor them.",
                 DocentInstructions =
                     "You are a helpful assistant trying to help users with simple " +
@@ -273,7 +273,7 @@ namespace NSFGrant.Content
                 DocentName = "BHUMI",
                 DocentGreeting =
                     "Greetings! I am BHUMI, named after the Hindu goddess\n" +
-                    "personifying Mother Earth. Ask me about climate action and\n" +
+                    "personifying Mother Earth. This room is about climate action and\n" +
                     "the green libraries leading the way.",
                 DocentInstructions =
                     "You are a helpful assistant trying to help users with simple " +

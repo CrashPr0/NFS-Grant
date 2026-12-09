@@ -24,6 +24,26 @@ namespace NSFGrant.Core
         public static readonly bool CollectGazeMeasures = false;
 
         /// <summary>
+        /// Neither consent form lists images of the participant's view, and
+        /// the application says no video recording or photography will
+        /// occur, so no periodic screenshots are taken.
+        /// </summary>
+        public static readonly bool CollectScreenshots = false;
+
+        /// <summary>
+        /// Head movement is approved for headset sessions only. Browser
+        /// sessions record exploration time and zone interactions (the event
+        /// log), so no per-frame pose rows are written on a flat screen.
+        /// </summary>
+        public static readonly bool CollectBrowserMovement = false;
+
+        /// <summary>
+        /// Start of the ID made up for a web visitor who arrives without the
+        /// consent survey's ?pid= link.
+        /// </summary>
+        public const string UnlinkedIdPrefix = "W-";
+
+        /// <summary>
         /// The post-exploration value-ranking task is not among the
         /// approved instruments, so it is skipped.
         /// </summary>

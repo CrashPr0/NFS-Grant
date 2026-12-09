@@ -37,14 +37,19 @@ find_unity() {
   exit 1
 }
 
+# Build tasks pass their platform as $2. Unity must start on that platform:
+# switching during the build leaves editor code compiled for the old one, and a
+# web build made right after a Quest build then renders black in VR.
 run_unity() {
   local method="$1"
+  local target="${2:-}"
   local unity
   unity="$(find_unity)"
   echo ">> Unity: $unity"
   echo ">> Method: $method  (log streaming below; first run imports packages and can take a while)"
   "$unity" -batchmode -nographics -quit \
     -projectPath "$PROJECT_ROOT" \
+    ${target:+-buildTarget "$target"} \
     -executeMethod "$method" \
     -logFile -
 }
@@ -64,9 +69,9 @@ run_unity_graphics() {
 
 case "${1:-}" in
   setup)        run_unity NSFGrant.EditorTools.CiTools.SetupProject ;;
-  build-quest)  run_unity NSFGrant.EditorTools.CiTools.BuildQuest ;;
-  build-webgl)  run_unity NSFGrant.EditorTools.CiTools.BuildWebGL ;;
-  build-webxr)  run_unity NSFGrant.EditorTools.CiTools.BuildWebXR ;;
+  build-quest)  run_unity NSFGrant.EditorTools.CiTools.BuildQuest Android ;;
+  build-webgl)  run_unity NSFGrant.EditorTools.CiTools.BuildWebGL WebGL ;;
+  build-webxr)  run_unity NSFGrant.EditorTools.CiTools.BuildWebXR WebGL ;;
   screenshots)  run_unity_graphics NSFGrant.EditorTools.SceneScreenshotCapture.CaptureAll ;;
   *)
     echo "Usage: $0 {setup|build-quest|build-webgl|build-webxr|screenshots}" >&2
