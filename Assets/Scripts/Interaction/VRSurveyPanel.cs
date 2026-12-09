@@ -110,8 +110,12 @@ namespace NSFGrant.Interaction
             if (intake == null) intake = GetComponent<StudyIntake>();
             if (quiz == null) quiz = GetComponent<QuizRunner>();
             if (ranking == null) ranking = GetComponent<ValueRankingRunner>();
-            if (midStudy == null) midStudy = GetComponent<MidStudyCheckIn>();
         }
+
+        // StudyIntake adds MidStudyCheckIn in its own Awake, which can run
+        // after this one, so look it up when needed rather than only in Awake.
+        private MidStudyCheckIn MidStudy =>
+            midStudy != null ? midStudy : (midStudy = GetComponent<MidStudyCheckIn>());
 
         private void OnDisable()
         {
@@ -198,7 +202,7 @@ namespace NSFGrant.Interaction
                 c.Options.Add(new Option { Label = "Not now", Enabled = true,
                     OnChoose = BrowserTab.CancelPending });
             }
-            else if (midStudy != null && midStudy.AwaitingQualtrics)
+            else if (MidStudy != null && midStudy.AwaitingQualtrics)
             {
                 // The mid-study questions (Qualtrics, in the in-page reader).
                 // Drawn here, in the world, rather than as the flat page's
