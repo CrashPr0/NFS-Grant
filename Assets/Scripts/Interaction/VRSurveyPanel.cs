@@ -35,6 +35,7 @@ namespace NSFGrant.Interaction
         [SerializeField] private StudyIntake intake;
         [SerializeField] private QuizRunner quiz;
         [SerializeField] private ValueRankingRunner ranking;
+        [SerializeField] private MidStudyCheckIn midStudy;
 
         [SerializeField] private float distance = 1.6f;
         [SerializeField] private float panelWidth = 1.3f;
@@ -109,6 +110,7 @@ namespace NSFGrant.Interaction
             if (intake == null) intake = GetComponent<StudyIntake>();
             if (quiz == null) quiz = GetComponent<QuizRunner>();
             if (ranking == null) ranking = GetComponent<ValueRankingRunner>();
+            if (midStudy == null) midStudy = GetComponent<MidStudyCheckIn>();
         }
 
         private void OnDisable()
@@ -195,6 +197,29 @@ namespace NSFGrant.Interaction
                     OnChoose = BrowserTab.ConfirmPending });
                 c.Options.Add(new Option { Label = "Not now", Enabled = true,
                     OnChoose = BrowserTab.CancelPending });
+            }
+            else if (midStudy != null && midStudy.AwaitingQualtrics)
+            {
+                // The mid-study questions (Qualtrics, in the in-page reader).
+                // Drawn here, in the world, rather than as the flat page's
+                // screen card, which in a headset covers one eye only.
+                c.Header = "QUICK QUESTIONS";
+                if (midStudy.QualtricsOpened)
+                {
+                    c.Body = "Finished the questions? Choose I'm done to keep exploring. " +
+                             "If not, open them again - this leaves VR for a moment.";
+                    c.Options.Add(new Option { Label = "I'm done - continue", Enabled = true,
+                        OnChoose = midStudy.ConfirmQualtricsDone });
+                    c.Options.Add(new Option { Label = "Open the questions again", Enabled = true,
+                        OnChoose = () => midStudy.ReopenQualtrics(true) });
+                }
+                else
+                {
+                    c.Body = "Please pause to answer four short questions. They open in the " +
+                             "browser, which takes you out of VR for a moment.";
+                    c.Options.Add(new Option { Label = "Open the questions", Enabled = true,
+                        OnChoose = () => midStudy.ReopenQualtrics(true) });
+                }
             }
             else if (quiz != null && quiz.IsVisible)
             {

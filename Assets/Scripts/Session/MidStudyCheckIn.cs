@@ -59,6 +59,28 @@ namespace NSFGrant.Session
         /// <summary>Distinct SDG zones the participant interacted with information in.</summary>
         public int ZonesInteracted => _interacted.Count;
 
+        /// <summary>
+        /// The Qualtrics questions are due or open and not yet confirmed done.
+        /// A flat page shows this as a screen card (OnGUI); in a headset,
+        /// VRSurveyPanel shows it in the world instead, because a screen card
+        /// is drawn into one eye's half of the VR image.
+        /// </summary>
+        public bool AwaitingQualtrics => _viaQualtrics && _shown && !Completed && _intake != null && _intake.IsExploring;
+
+        /// <summary>The questions were opened at least once.</summary>
+        public bool QualtricsOpened => _qualtricsOpened;
+
+        /// <summary>Opens the questions again (headset: leaves VR for the in-page reader).</summary>
+        public void ReopenQualtrics(bool inHeadset) => OpenQualtrics(inHeadset);
+
+        /// <summary>The participant says the questions are done.</summary>
+        public void ConfirmQualtricsDone()
+        {
+            if (!AwaitingQualtrics || !_qualtricsOpened) return;
+            Completed = true;
+            StudyEventLogger.Instance?.LogEvent("mid_survey_returned", "", "");
+        }
+
         private void Awake()
         {
             _intake = GetComponent<StudyIntake>();
@@ -187,7 +209,8 @@ namespace NSFGrant.Session
 
         private void OnGUI()
         {
-            if (!_viaQualtrics || !_shown || Completed || _intake == null || !_intake.IsExploring)
+            // In a headset VRSurveyPanel shows this in the world (see AwaitingQualtrics).
+            if (!AwaitingQualtrics || PlatformDetector.IsXRActive)
             {
                 return;
             }
@@ -231,8 +254,7 @@ namespace NSFGrant.Session
             GUI.enabled = _qualtricsOpened;
             if (GUI.Button(new Rect(x, y, w, btnH), "I'm done - continue", StudyGuiKit.ButtonStyle(baseUnit)))
             {
-                Completed = true;
-                StudyEventLogger.Instance?.LogEvent("mid_survey_returned", "", "");
+                ConfirmQualtricsDone();
             }
             GUI.enabled = true;
             GUI.color = prevColor;
