@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Publish the WebXR build (Builds/WebXR) to GitHub Pages.
+# Publish the public WebXR build (Builds/Pages/WebXR) to GitHub Pages.
 #
 # Usage:
-#   ./scripts/unity-tasks.sh build-webxr   # (or build it from the editor)
-#   ./scripts/deploy-pages.sh              # push Builds/WebXR -> gh-pages
+#   ./scripts/unity-tasks.sh build-pages   # builds without the VERA sign-in files
+#   ./scripts/deploy-pages.sh              # push Builds/Pages/WebXR -> gh-pages
 #
 # How it works: the build is copied into a temporary worktree of the
 # `gh-pages` branch (created as an orphan branch on first run), committed
@@ -18,14 +18,17 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD="$ROOT/Builds/WebXR"
+BUILD="$ROOT/Builds/Pages/WebXR"
 BRANCH="gh-pages"
 REMOTE="${REMOTE:-origin}"
 
 if [[ ! -f "$BUILD/index.html" ]]; then
-  echo "ERROR: $BUILD/index.html not found - run ./scripts/unity-tasks.sh build-webxr first." >&2
+  echo "ERROR: $BUILD/index.html not found - run ./scripts/unity-tasks.sh build-pages first." >&2
   exit 1
 fi
+
+# Never publish a build that carries a VERA token.
+python3 -I "$ROOT/scripts/check-pages-clean.py" "$BUILD"
 
 # Refuse files over GitHub's 100 MB hard limit before doing anything.
 big="$(find "$BUILD" -type f -size +95M)"

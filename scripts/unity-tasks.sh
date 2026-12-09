@@ -5,7 +5,8 @@
 #   ./scripts/unity-tasks.sh setup        # URP + media download + build scene + XR config
 #   ./scripts/unity-tasks.sh build-quest  # Android APK -> Builds/SDGDiscoveryHall.apk
 #   ./scripts/unity-tasks.sh build-webgl  # WebGL player -> Builds/WebGL/
-#   ./scripts/unity-tasks.sh build-webxr  # Browser VR (WebXR) -> Builds/WebXR/ (see scripts/deploy-pages.sh)
+#   ./scripts/unity-tasks.sh build-webxr  # Browser VR (WebXR) -> Builds/WebXR/ (the build uploaded to VERA)
+#   ./scripts/unity-tasks.sh build-pages  # Public copy without VERA sign-in -> Builds/Pages/WebXR/ (see scripts/deploy-pages.sh)
 #   ./scripts/unity-tasks.sh screenshots  # 1920x1080 PNGs -> Screenshots/ (needs a GPU)
 #
 # Unity is located via $UNITY_PATH, or auto-detected from the Unity Hub
@@ -67,14 +68,39 @@ run_unity_graphics() {
     -logFile -
 }
 
+# The public Pages copy must not carry the VERA sign-in files, which ship inside
+# the build. It is built from a throwaway copy of the project with them removed,
+# so this checkout and its sign-in are never touched. (VERA clears its editor
+# PlayerPrefs when the files are missing; it reloads them from this checkout the
+# next time Unity opens it.)
+build_pages() {
+  local source="$PROJECT_ROOT"
+  local copy="$source/Builds/pages-project"
+  rm -rf "$copy" "$source/Builds/Pages"
+  mkdir -p "$copy" "$source/Builds/Pages"
+  local item
+  for item in Assets Packages ProjectSettings Library tools upload.config.json; do
+    [[ -e "$source/$item" ]] || continue
+    # -c clones on macOS (instant, no extra space); fall back to a real copy.
+    cp -cR "$source/$item" "$copy/$item" 2>/dev/null || cp -R "$source/$item" "$copy/$item"
+  done
+  rm -f "$copy"/Assets/VERA/Authentication/*/VERA*Authentication.json*
+  PROJECT_ROOT="$copy"
+  run_unity NSFGrant.EditorTools.CiTools.BuildWebXR WebGL
+  PROJECT_ROOT="$source"
+  mv "$copy/Builds/WebXR" "$source/Builds/Pages/WebXR"
+  rm -rf "$copy"
+}
+
 case "${1:-}" in
+  build-pages)  build_pages ;;
   setup)        run_unity NSFGrant.EditorTools.CiTools.SetupProject ;;
   build-quest)  run_unity NSFGrant.EditorTools.CiTools.BuildQuest Android ;;
   build-webgl)  run_unity NSFGrant.EditorTools.CiTools.BuildWebGL WebGL ;;
   build-webxr)  run_unity NSFGrant.EditorTools.CiTools.BuildWebXR WebGL ;;
   screenshots)  run_unity_graphics NSFGrant.EditorTools.SceneScreenshotCapture.CaptureAll ;;
   *)
-    echo "Usage: $0 {setup|build-quest|build-webgl|build-webxr|screenshots}" >&2
+    echo "Usage: $0 {setup|build-quest|build-webgl|build-webxr|build-pages|screenshots}" >&2
     exit 64
     ;;
 esac
