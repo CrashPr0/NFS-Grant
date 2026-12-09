@@ -385,6 +385,13 @@ namespace NSFGrant.Session
             }
         }
 
+        // This session's questionnaires are VERA's (StudyProtocol.SurveysOnVera).
+        // No Qualtrics link is offered, and M1-M4 use the in-app panel, whose
+        // answers reach VERA with the other study events.
+        private bool _surveysOnVera;
+
+        private bool UsesQualtrics => questionnairesInQualtrics && !_surveysOnVera;
+
         private void Begin(string participantId, string conditionParam, bool skipQuizzes)
         {
             var fixedCondition = StudyProtocol.FixedCondition;
@@ -403,7 +410,10 @@ namespace NSFGrant.Session
             }
 
             session.ParticipantId = participantId;
-            _skipSurveys = skipQuizzes || questionnairesInQualtrics;
+            // Decided once: VERA's session is closed again by the time the
+            // done screen asks where the final survey is.
+            _surveysOnVera = StudyProtocol.SurveysOnVera && VeraSession.IsVeraHostedWeb;
+            _skipSurveys = skipQuizzes || questionnairesInQualtrics || _surveysOnVera;
             session.StartSession();
 
             if (fixedCondition.HasValue && !string.IsNullOrEmpty(conditionParam))
@@ -677,7 +687,7 @@ namespace NSFGrant.Session
         {
             get
             {
-                if (IsAnonymousVisit || !questionnairesInQualtrics || string.IsNullOrWhiteSpace(postSurveyUrl))
+                if (IsAnonymousVisit || !UsesQualtrics || string.IsNullOrWhiteSpace(postSurveyUrl))
                 {
                     return null;
                 }
@@ -693,7 +703,7 @@ namespace NSFGrant.Session
         {
             get
             {
-                if (IsAnonymousVisit || !questionnairesInQualtrics || string.IsNullOrWhiteSpace(midSurveyUrl))
+                if (IsAnonymousVisit || !UsesQualtrics || string.IsNullOrWhiteSpace(midSurveyUrl))
                 {
                     return null;
                 }
@@ -708,6 +718,12 @@ namespace NSFGrant.Session
         public string DoneMessage(bool inHeadset)
         {
             string message = CompletionMessage();
+            if (_surveysOnVera)
+            {
+                // Closing now would lose VERA's final questionnaire.
+                return message.Replace(" You may close this window.", "") +
+                       " Please stay on this page for your final questions.";
+            }
             if (IsAnonymousVisit || !questionnairesInQualtrics)
             {
                 return message;

@@ -1,0 +1,220 @@
+meta:
+  id: irb-post-study-headset-draft
+  name: Post-Study Questionnaire
+  version: 0.1.0
+  description: |
+    DRAFT, NOT IRB APPROVED. Do not use with participants.
+    Made from ../irb_post_study.vqf for headset-only sessions run on VERA.
+    Removed: B1-B4 and T3 (browser only); AI0-AI2 and the AI docent answer choices (no docent is built).
+  shortName: PostStudy
+  tags: [irb-26-285, draft]
+
+questions:
+  - id: K1
+    text: "SDG 4 - Quality Education. Which statement best describes how libraries can advance Quality Education?"
+    type: multiple_choice
+    config:
+      options:
+        - "By limiting learning services to formally enrolled students"
+        - "By expanding equitable access to education, information, digital technologies, and lifelong learning opportunities"
+        - "By focusing only on preservation of historical materials"
+        - "By providing emergency response services only"
+
+  - id: K2
+    text: "SDG 11 - Sustainable Cities and Communities. Which library activity is an example of strengthening sustainable and resilient communities?"
+    type: multiple_choice
+    config:
+      options:
+        - "Serving as a resilience hub that provides trusted information, internet connectivity, charging, safe space, and access to essential services during emergencies"
+        - "Restricting community partnerships during emergencies"
+        - "Reducing access to local cultural and historical information"
+        - "Limiting civic participation to government agencies"
+
+  - id: K3
+    text: "SDG 13 - Climate Action. Which approach is described as a way libraries can advance Climate Action?"
+    type: multiple_choice
+    config:
+      options:
+        - "Avoiding environmental topics because they are outside the library role"
+        - "Combining climate-literacy education with practical activities such as repair, reuse, makerspaces, and community partnerships"
+        - "Providing climate information only to environmental professionals"
+        - "Replacing community programs with building-efficiency projects alone"
+
+  - id: K4
+    text: "I learned something new from this experience."
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Strongly disagree"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Strongly agree"
+        - "Prefer not to answer"
+
+  - id: E1
+    text: "Overall, how engaging was this experience?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Not at all engaging"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Extremely engaging"
+        - "Prefer not to answer"
+
+  - id: E2
+    text: "Overall, how easy was it to navigate the environment?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Very difficult"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Very easy"
+        - "Prefer not to answer"
+
+  - id: E3
+    text: "How mentally demanding was the experience?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Not at all demanding"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Extremely demanding"
+        - "Prefer not to answer"
+
+  - id: E4
+    text: "How useful were the information presentations for understanding the SDGs?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Not at all useful"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Extremely useful"
+        - "Prefer not to answer"
+
+  - id: E5
+    text: "Overall, how satisfied were you with the experience?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Very dissatisfied"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Very satisfied"
+        - "Prefer not to answer"
+
+  - id: E6
+    text: "How likely would you be to use a similar learning experience again?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Very unlikely"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Very likely"
+
+  - id: E7
+    text: "After this experience, how motivated are you to learn more about the SDGs?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Not at all motivated"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Extremely motivated"
+        - "Prefer not to answer"
+
+  - id: E8
+    text: "After this experience, how willing are you to take an action related to one or more of the SDGs?"
+    type: multiple_choice
+    config:
+      options:
+        - "1 - Not at all willing"
+        - "2"
+        - "3"
+        - "4"
+        - "5 - Extremely willing"
+
+  - id: A1
+    text: "Thinking back to when you first entered the SDG Discovery Hall, what type of information first caught your attention?"
+    type: multiple_choice
+    config:
+      options:
+        - "Written/text"
+        - "Data visualization/interactive infographic"
+        - "Narrative video/audio"
+        - "Interactive activity/simulation"
+        - "Something else"
+        - "Do not remember"
+
+  - id: A2
+    text: "What is the first specific thing you remember noticing?"
+    type: text
+
+  - id: F1
+    text: "Which type of information helped you learn the most?"
+    type: multiple_choice
+    config:
+      options:
+        - "Written/text"
+        - "Data visualization/interactive infographic"
+        - "Narrative video/audio"
+        - "Interactive activity/simulation"
+        - "No single format"
+        - "Other"
+
+  - id: F2
+    text: "Which type of information held your attention the most?"
+    type: multiple_choice
+    config:
+      options:
+        - "Written/text"
+        - "Data visualization/interactive infographic"
+        - "Narrative video/audio"
+        - "Interactive activity/simulation"
+        - "No single format"
+        - "Other"
+
+  - id: T1
+    text: "Did you experience any technical difficulties?"
+    type: multiple_choice
+    config:
+      options:
+        - "No"
+        - "Yes – minor, but I was able to continue"
+        - "Yes – significant"
+
+  - id: T2
+    text: "If yes, please briefly describe the technical difficulty."
+    type: text
+
+  - id: O1
+    text: "What stood out most to you during the experience?"
+    type: text
+
+  - id: O2
+    text: "What, if anything, did you learn that was new to you?"
+    type: text
+
+  - id: O3
+    text: "Was anything difficult, confusing, or frustrating?"
+    type: text
+
+  - id: O4
+    text: "What would you change to improve the experience?"
+    type: text
+
+  - id: O5
+    text: "Is there anything else you would like to share?"
+    type: text

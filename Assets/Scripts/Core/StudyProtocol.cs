@@ -44,6 +44,15 @@ namespace NSFGrant.Core
         public const string UnlinkedIdPrefix = "W-";
 
         /// <summary>
+        /// Questionnaires on VERA instead of Qualtrics, for sessions started
+        /// from a VERA participant link. Off, because the approved consent
+        /// forms name Qualtrics. Turn on only after the IRB approves the
+        /// change and the Pre-VR and Post-VR questionnaires are saved on the
+        /// portal (docs/VERA_SURVEY_SWITCH.md). Other hosts stay on Qualtrics.
+        /// </summary>
+        public static readonly bool SurveysOnVera = false;
+
+        /// <summary>
         /// The post-exploration value-ranking task is not among the
         /// approved instruments, so it is skipped.
         /// </summary>
