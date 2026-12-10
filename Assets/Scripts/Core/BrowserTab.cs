@@ -22,7 +22,8 @@ namespace NSFGrant.Core
     /// request there; VRSurveyPanel asks "Leave VR to open this?" and calls
     /// <see cref="ConfirmPending"/>. PDFs are the exception: PdfBridge draws
     /// them on a panel inside the headset, so they never leave VR (unless
-    /// the PDF can't be loaded - see VRSurveyPanel's "Open in browser").
+    /// the PDF can't be loaded - see VRSurveyPanel's "Open in browser"), and
+    /// so are exhibit videos with a hosted copy (VideoBridge).
     /// </summary>
     public static class BrowserTab
     {
@@ -75,6 +76,12 @@ namespace NSFGrant.Core
                 if (PdfBridge.CanOpen(url))
                 {
                     PdfBridge.Open(url, title);
+                    return;
+                }
+                // Exhibit videos play from a hosted copy on the panel too.
+                if (VideoBridge.CanOpen(url))
+                {
+                    VideoBridge.Open(url, title);
                     return;
                 }
                 PendingUrl = url;

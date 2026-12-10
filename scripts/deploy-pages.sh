@@ -57,6 +57,15 @@ git -C "$WT" rm -rqf --cached --ignore-unmatch . >/dev/null
 find "$WT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -R "$BUILD"/. "$WT"/
 touch "$WT/.nojekyll"   # serve files/folders as-is (no Jekyll processing)
+# Hosted exhibit videos (<YouTube id>.mp4), played inside the headset by
+# VideoBridge. Kept out of git; only add a video once its owner has agreed
+# (docs/EXHIBIT_VIDEOS.md).
+VIDEOS="$ROOT/Builds/exhibit-videos"
+if compgen -G "$VIDEOS/*.mp4" >/dev/null; then
+  mkdir -p "$WT/exhibit-videos"
+  cp "$VIDEOS"/*.mp4 "$WT/exhibit-videos/"
+  echo ">> Including $(ls "$VIDEOS"/*.mp4 | wc -l | tr -d ' ') exhibit video(s)"
+fi
 
 SRC_SHA="$(git -C "$ROOT" rev-parse --short HEAD)"
 git -C "$WT" add -A

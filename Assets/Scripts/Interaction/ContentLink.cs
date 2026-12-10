@@ -42,7 +42,25 @@ namespace NSFGrant.Interaction
             }
             // New tab on a flat browser (study page and session stay open);
             // in a WebXR headset it queues a "leave VR?" confirmation.
-            BrowserTab.Open(url);
+            BrowserTab.Open(url, TitleFor(url));
+        }
+
+        /// <summary>
+        /// A readable title for the link, from the exhibit text that names it
+        /// (the line after the heading, e.g. "Why quality education matters
+        /// (UN)"); null when no exhibit names it.
+        /// </summary>
+        private static string TitleFor(string link)
+        {
+            foreach (var s in NSFGrant.Content.SdgContentLibrary.Stations)
+            {
+                string text = s.VideoUrl == link ? s.VideoText : s.InteractiveUrl == link ? s.InteractiveText : null;
+                if (string.IsNullOrEmpty(text)) continue;
+                string[] lines = text.Split('\n');
+                string line = (lines.Length > 1 ? lines[1] : lines[0]).Trim().Trim('"');
+                return line.Length > 0 ? line : null;
+            }
+            return null;
         }
     }
 }

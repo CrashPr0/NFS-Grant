@@ -61,6 +61,16 @@ namespace NSFGrant.Core
         public static readonly bool VeraSurveysInWorld = true;
 
         /// <summary>
+        /// Where hosted copies of the exhibits' YouTube videos live
+        /// (&lt;YouTube id&gt;.mp4), so they play inside the headset
+        /// (Core.VideoBridge). Served from the GitHub Pages site, which
+        /// allows cross-origin loading. Copies are only published with the
+        /// owner's permission (docs/EXHIBIT_VIDEOS.md); a video without one
+        /// falls back to YouTube, which leaves VR. Empty turns this off.
+        /// </summary>
+        public const string ExhibitVideoBaseUrl = "https://crashpr0.github.io/NFS-Grant/exhibit-videos/";
+
+        /// <summary>
         /// The post-exploration value-ranking task is not among the
         /// approved instruments, so it is skipped.
         /// </summary>

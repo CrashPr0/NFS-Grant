@@ -130,12 +130,14 @@ namespace NSFGrant.Interaction
                 _confirmOpen = false;
                 BrowserTab.CancelPending();
                 PdfBridge.Close();
+                VideoBridge.Close();
                 Hide();
                 HideFinishTab();
                 return;
             }
 
             PdfBridge.Tick(); // follow the PDF loader, upload a freshly drawn page
+            VideoBridge.Tick();
             UpdateFinishGesture();
 
             Content content = BuildContent();
@@ -192,6 +194,10 @@ namespace NSFGrant.Interaction
             else if (PdfBridge.IsActive)
             {
                 AddPdfContent(c);
+            }
+            else if (VideoBridge.IsActive)
+            {
+                AddVideoContent(c);
             }
             else if (BrowserTab.PendingUrl != null)
             {
@@ -476,6 +482,54 @@ namespace NSFGrant.Interaction
                         OnChoose = PdfBridge.Close });
                     break;
             }
+        }
+
+        /// <summary>
+        /// An exhibit video playing on the panel (VideoBridge): the picture,
+        /// then Play/Pause, Restart, Close. If the hosted copy can't be
+        /// played, offers the original on YouTube (leaves VR).
+        /// </summary>
+        private static void AddVideoContent(Content c)
+        {
+            string title = VideoBridge.Title ?? "Video";
+            if (title.Length > 40) title = title.Substring(0, 40) + "...";
+            c.Header = title.ToUpperInvariant();
+            c.KeepPlacement = true;
+
+            switch (VideoBridge.State)
+            {
+                case VideoBridge.Status.Ready:
+                    c.Image = VideoBridge.Texture;
+                    c.ImageAspect = (float)VideoBridge.TexHeight / VideoBridge.TexWidth;
+                    c.RowOptions = true;
+                    if (VideoBridge.LengthSeconds > 0) c.Counter = VideoBridge.Clock(VideoBridge.LengthSeconds);
+                    bool playing = VideoBridge.IsPlaying;
+                    c.Options.Add(new Option { Label = playing ? "Pause" : (VideoBridge.Ended ? "Play again" : "Play"),
+                        Enabled = true, OnChoose = VideoBridge.TogglePause });
+                    c.Options.Add(new Option { Label = "Restart", Enabled = true, OnChoose = VideoBridge.Restart });
+                    c.Options.Add(new Option { Label = "Close", Enabled = true, OnChoose = VideoBridge.Close });
+                    break;
+
+                case VideoBridge.Status.Error:
+                    c.Body = "This video can't play inside VR yet. You can watch it on YouTube " +
+                             "instead, which takes you out of VR for a moment.";
+                    c.Options.Add(new Option { Label = "Watch on YouTube (leave VR)", Enabled = true,
+                        OnChoose = WatchVideoInBrowser });
+                    c.Options.Add(new Option { Label = "Close", Enabled = true, OnChoose = VideoBridge.Close });
+                    break;
+
+                default: // Loading
+                    c.Body = "Loading the video...";
+                    c.Options.Add(new Option { Label = "Close", Enabled = true, OnChoose = VideoBridge.Close });
+                    break;
+            }
+        }
+
+        private static void WatchVideoInBrowser()
+        {
+            string url = VideoBridge.SourceUrl, title = VideoBridge.Title;
+            VideoBridge.Close();
+            BrowserTab.OpenReader(url, title);
         }
 
         private static void OpenPdfInBrowser()
