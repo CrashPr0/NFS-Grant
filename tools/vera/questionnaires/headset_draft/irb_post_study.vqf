@@ -4,7 +4,7 @@ meta:
   version: 0.1.0
   description: |
     DRAFT, NOT IRB APPROVED. Do not use with participants.
-    Made from ../irb_post_study.vqf for headset-only sessions run on VERA.
+    Made from irb_post_study.vqf (one folder up) for headset-only sessions run on VERA.
     Removed: B1-B4 and T3 (browser only); AI0-AI2 and the AI docent answer choices (no docent is built).
   shortName: PostStudy
   tags: [irb-26-285, draft]
@@ -160,7 +160,9 @@ questions:
 
   - id: A2
     text: "What is the first specific thing you remember noticing?"
-    type: text
+    type: open_response
+    config:
+      placeholder: ""
 
   - id: F1
     text: "Which type of information helped you learn the most?"
@@ -197,24 +199,36 @@ questions:
 
   - id: T2
     text: "If yes, please briefly describe the technical difficulty."
-    type: text
+    type: open_response
+    config:
+      placeholder: ""
 
   - id: O1
     text: "What stood out most to you during the experience?"
-    type: text
+    type: open_response
+    config:
+      placeholder: ""
 
   - id: O2
     text: "What, if anything, did you learn that was new to you?"
-    type: text
+    type: open_response
+    config:
+      placeholder: ""
 
   - id: O3
     text: "Was anything difficult, confusing, or frustrating?"
-    type: text
+    type: open_response
+    config:
+      placeholder: ""
 
   - id: O4
     text: "What would you change to improve the experience?"
-    type: text
+    type: open_response
+    config:
+      placeholder: ""
 
   - id: O5
     text: "Is there anything else you would like to share?"
-    type: text
+    type: open_response
+    config:
+      placeholder: ""

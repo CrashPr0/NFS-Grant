@@ -1,0 +1,267 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc565593072d34044985a0ed765fa22c, type: 3}
+  m_Name: Pre-Study Questionnaire
+  m_EditorClassIdentifier: VERA::VERA.VERASurveyInfo
+  surveyName: Pre-Study Questionnaire
+  surveyDescription: 'DRAFT, NOT IRB APPROVED. Do not use with participants.
+
+    Made
+    from irb_pre_study.vqf (one folder up) for headset-only sessions run on VERA.
+
+    Removed:
+    P9 (browser only).
+
+'
+  surveyEndStatement: Thank you for completing this survey.
+  surveyQuestions:
+  - questionType: 0
+    questionText: What is your age range?
+    orderInSurvey: 1
+    questionId: 6b1ad4167456bbb7c91a9d13
+    selectionOptions:
+    - "18\u201324"
+    - "25\u201334"
+    - "35\u201344"
+    - "45\u201354"
+    - "55\u201364"
+    - "65\u201374"
+    - 75 or older
+    - Prefer not to answer
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: How do you describe your gender?
+    orderInSurvey: 2
+    questionId: 6b1ad4167456bbb7c91a9d15
+    selectionOptions:
+    - Woman
+    - Man
+    - Nonbinary
+    - Another identity
+    - Prefer not to answer
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 1
+    questionText: Which of the following best describe you? Select all that apply.
+    orderInSurvey: 3
+    questionId: 6b1ad4167456bbb7c91a9d17
+    selectionOptions:
+    - Library/information professional
+    - LIS student
+    - Student in another field
+    - Educator
+    - Other working professional
+    - Retired
+    - Other
+    - Prefer not to answer
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: How often have you used immersive virtual reality before today?
+    orderInSurvey: 4
+    questionId: 6b1ad4167456bbb7c91a9d19
+    selectionOptions:
+    - Never
+    - Once or twice
+    - Occasionally
+    - Frequently
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: How comfortable are you using virtual or 3D digital environments?
+    orderInSurvey: 5
+    questionId: 6b1ad4167456bbb7c91a9d1b
+    selectionOptions:
+    - 1 - Not at all comfortable
+    - 2
+    - 3
+    - 4
+    - 5 - Extremely comfortable
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: How familiar are you with the United Nations Sustainable Development
+      Goals?
+    orderInSurvey: 6
+    questionId: 6b1ad4167456bbb7c91a9d1d
+    selectionOptions:
+    - 1 - Not at all familiar
+    - 2
+    - 3
+    - 4
+    - 5 - Extremely familiar
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: Which device are you using for this study?
+    orderInSurvey: 7
+    questionId: 6b1ad4167456bbb7c91a9d1f
+    selectionOptions:
+    - Mobile phone
+    - Desktop computer
+    - Laptop computer
+    - Meta Quest Pro
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: Which Sustainable Development Goal is Quality Education?
+    orderInSurvey: 8
+    questionId: 6b1ad4167456bbb7c91a9d21
+    selectionOptions:
+    - SDG 4
+    - SDG 11
+    - SDG 13
+    - Not sure
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: Which Sustainable Development Goal is Sustainable Cities and Communities?
+    orderInSurvey: 9
+    questionId: 6b1ad4167456bbb7c91a9d23
+    selectionOptions:
+    - SDG 4
+    - SDG 11
+    - SDG 13
+    - Not sure
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: Which Sustainable Development Goal is Climate Action?
+    orderInSurvey: 10
+    questionId: 6b1ad4167456bbb7c91a9d25
+    selectionOptions:
+    - SDG 4
+    - SDG 11
+    - SDG 13
+    - Not sure
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: SDG 4 - Quality Education. Which statement best describes how libraries
+      can advance Quality Education?
+    orderInSurvey: 11
+    questionId: 6b1ad4167456bbb7c91a9d27
+    selectionOptions:
+    - By limiting learning services to formally enrolled students
+    - By expanding equitable access to education, information, digital technologies,
+      and lifelong learning opportunities
+    - By focusing only on preservation of historical materials
+    - By providing emergency response services only
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: SDG 11 - Sustainable Cities and Communities. Which library activity
+      is an example of strengthening sustainable and resilient communities?
+    orderInSurvey: 12
+    questionId: 6b1ad4167456bbb7c91a9d29
+    selectionOptions:
+    - Serving as a resilience hub that provides trusted information, internet connectivity,
+      charging, safe space, and access to essential services during emergencies
+    - Restricting community partnerships during emergencies
+    - Reducing access to local cultural and historical information
+    - Limiting civic participation to government agencies
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: SDG 13 - Climate Action. Which approach is described as a way libraries
+      can advance Climate Action?
+    orderInSurvey: 13
+    questionId: 6b1ad4167456bbb7c91a9d2b
+    selectionOptions:
+    - Avoiding environmental topics because they are outside the library role
+    - Combining climate-literacy education with practical activities such as repair,
+      reuse, makerspaces, and community partnerships
+    - Providing climate information only to environmental professionals
+    - Replacing community programs with building-efficiency projects alone
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  surveyId: 6b1ad4167456bbb7c91a9d11
+  surveyInstanceId: 

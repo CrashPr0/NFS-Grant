@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc565593072d34044985a0ed765fa22c, type: 3}
+  m_Name: Mid-Study Questionnaire
+  m_EditorClassIdentifier: VERA::VERA.VERASurveyInfo
+  surveyName: Mid-Study Questionnaire
+  surveyDescription: 'IRB 26-285 approved instrument (Survey Questionnaire 10.12.26
+    and
+
+    SDG Knowledge Test 9.10.26). Wording is verbatim; do not edit without
+
+    an
+    IRB modification.
+
+    M1-M4. Shown once after the participant has explored a
+    second
+
+    distinct SDG zone. The app shows these itself (MidStudyCheckIn);
+
+    import
+    this card only if VERA should administer them instead.
+
+'
+  surveyEndStatement: Thank you for completing this survey.
+  surveyQuestions:
+  - questionType: 0
+    questionText: How engaged do you feel with the experience right now?
+    orderInSurvey: 1
+    questionId: 6b1ad43a7456bbb7c91a9dc9
+    selectionOptions:
+    - 1 - Not at all engaged
+    - 2
+    - 3
+    - 4
+    - 5 - Extremely engaged
+    - Prefer not to answer
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: How mentally demanding or overwhelming has the experience been
+      so far?
+    orderInSurvey: 2
+    questionId: 6b1ad43a7456bbb7c91a9dcb
+    selectionOptions:
+    - 1 - Not at all
+    - 2
+    - 3
+    - 4
+    - 5 - Extremely
+    - Prefer not to answer
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: How easy has it been to navigate the environment?
+    orderInSurvey: 3
+    questionId: 6b1ad43a7456bbb7c91a9dcd
+    selectionOptions:
+    - 1 - Very difficult
+    - 2
+    - 3
+    - 4
+    - 5 - Very easy
+    - Prefer not to answer
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  - questionType: 0
+    questionText: How interested are you in continuing to explore?
+    orderInSurvey: 4
+    questionId: 6b1ad43a7456bbb7c91a9dcf
+    selectionOptions:
+    - 1 - Not at all interested
+    - 2
+    - 3
+    - 4
+    - 5 - Extremely interested
+    - Prefer not to answer
+    allowOtherOption: 0
+    otherOptionLabel: Other (please specify)
+    leftSliderText: 
+    rightSliderText: 
+    matrixColumnTexts: []
+    matrixRowTexts: []
+    answerPlaceholder: 
+    answerInputMode: 0
+  surveyId: 6b1ad43a7456bbb7c91a9dc7
+  surveyInstanceId: 

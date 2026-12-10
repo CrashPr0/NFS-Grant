@@ -6,6 +6,7 @@ using NSFGrant.Logging;
 using NSFGrant.Stations;
 using NSFGrant.Survey;
 using NSFGrant.UI;
+using NSFGrant.Vera;
 
 namespace NSFGrant.Session
 {
@@ -175,6 +176,14 @@ namespace NSFGrant.Session
                     Completed = true;
                     return;
                 }
+                // Questionnaires on VERA: its Mid-VR survey, in the headset
+                // browser. Without one in this build, M1-M4 use the panel.
+                if (_intake.SurveysOnVera && VeraSession.TryStartMidSurvey(OnVeraMidSurveyDone))
+                {
+                    StudyEventLogger.Instance?.LogEvent("mid_survey_trigger", "",
+                        $"zones_explored={string.Join("|", _explored)};route=vera");
+                    return;
+                }
                 _qualtricsLink = _intake.MidSurveyLink;
                 _viaQualtrics = _qualtricsLink != null && BrowserTab.IsSupported;
                 StudyEventLogger.Instance?.LogEvent("mid_survey_trigger", "",
@@ -194,6 +203,13 @@ namespace NSFGrant.Session
                     _quiz.Show("mid", _instrument);
                 }
             }
+        }
+
+        private void OnVeraMidSurveyDone()
+        {
+            if (Completed) return;
+            Completed = true;
+            StudyEventLogger.Instance?.LogEvent("mid_survey_returned", "", "detected=vera");
         }
 
         private void OpenQualtrics(bool inReader)

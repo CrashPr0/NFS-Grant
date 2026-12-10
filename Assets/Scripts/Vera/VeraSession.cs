@@ -158,6 +158,34 @@ namespace NSFGrant.Vera
         }
 
         /// <summary>
+        /// Starts the experiment's Mid-VR questionnaire through VERA (the
+        /// survey imported on the portal whose name contains "mid", fetched
+        /// into Resources/GeneratedSurveyInfos by VERA > Surveys). It runs in
+        /// the headset browser and VERA returns the participant to VR when
+        /// they submit; onDone runs then. Returns false, starting nothing,
+        /// when there is no VERA session or no such survey in this build.
+        /// </summary>
+        public static bool TryStartMidSurvey(Action onDone)
+        {
+#if VERAFile_Experiment_Telemetry
+            if (!IsReady)
+            {
+                return false;
+            }
+            foreach (var info in Resources.LoadAll<VERASurveyInfo>("GeneratedSurveyInfos"))
+            {
+                if (info != null && info.surveyName != null &&
+                    info.surveyName.IndexOf("mid", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    VERASessionManager.StartSurvey(info, onDone, runInWeb: true, transportToLobby: false);
+                    return true;
+                }
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
         /// Ends VERA's session: stops collection, flushes to the portal and
         /// marks the participant Completed (skipping it leaves them
         /// Incomplete). In a browser it also closes the WebXR session, so call

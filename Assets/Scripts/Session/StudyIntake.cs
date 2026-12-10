@@ -409,6 +409,9 @@ namespace NSFGrant.Session
 
         private bool UsesQualtrics => questionnairesInQualtrics && !_surveysOnVera;
 
+        /// <summary>True when this session's questionnaires are VERA's.</summary>
+        public bool SurveysOnVera => _surveysOnVera;
+
         private void Begin(string participantId, string conditionParam, bool skipQuizzes)
         {
             var fixedCondition = StudyProtocol.FixedCondition;

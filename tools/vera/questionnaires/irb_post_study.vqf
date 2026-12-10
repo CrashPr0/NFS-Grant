@@ -220,8 +220,9 @@ questions:
 
   - id: B1
     text: "Which SDG zones did you visit during your exploration? Select all that apply."
-    type: selection
+    type: multiple_selection
     config:
+      allowMultiple: true
       options:
         - "SDG 4 – Quality Education"
         - "SDG 11 – Sustainable Cities and Communities"
@@ -243,8 +244,9 @@ questions:
 
   - id: B3
     text: "Which types of objects or interactive elements did you use? Select all that apply."
-    type: selection
+    type: multiple_selection
     config:
+      allowMultiple: true
       options:
         - "Text/information panels"
         - "Data visualizations/interactive infographics"

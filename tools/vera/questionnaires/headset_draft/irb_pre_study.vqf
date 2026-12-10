@@ -4,7 +4,7 @@ meta:
   version: 0.1.0
   description: |
     DRAFT, NOT IRB APPROVED. Do not use with participants.
-    Made from ../irb_pre_study.vqf for headset-only sessions run on VERA.
+    Made from irb_pre_study.vqf (one folder up) for headset-only sessions run on VERA.
     Removed: P9 (browser only).
   shortName: PreStudy
   tags: [irb-26-285, draft]
@@ -37,8 +37,9 @@ questions:
 
   - id: P4
     text: "Which of the following best describe you? Select all that apply."
-    type: selection
+    type: multiple_selection
     config:
+      allowMultiple: true
       options:
         - "Library/information professional"
         - "LIS student"

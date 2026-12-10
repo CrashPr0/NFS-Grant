@@ -40,8 +40,9 @@ questions:
 
   - id: P4
     text: "Which of the following best describe you? Select all that apply."
-    type: selection
+    type: multiple_selection
     config:
+      allowMultiple: true
       options:
         - "Library/information professional"
         - "LIS student"

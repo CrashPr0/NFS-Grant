@@ -50,7 +50,7 @@ namespace NSFGrant.Core
         /// change and the Pre-VR and Post-VR questionnaires are saved on the
         /// portal (docs/VERA_SURVEY_SWITCH.md). Other hosts stay on Qualtrics.
         /// </summary>
-        public static readonly bool SurveysOnVera = false;
+        public static readonly bool SurveysOnVera = true;
 
         /// <summary>
         /// The post-exploration value-ranking task is not among the
