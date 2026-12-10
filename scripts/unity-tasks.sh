@@ -92,6 +92,25 @@ build_pages() {
   rm -rf "$copy"
 }
 
+# Renders VERA session data into replay videos, path maps and a digest CSV.
+# Usage: replay-videos <folder of VERA data> [output folder] [extra Unity args]
+replay_videos() {
+  local input="${1:-}"
+  [[ -n "$input" ]] || { echo "Usage: $0 replay-videos <VERA data folder> [output folder]" >&2; exit 64; }
+  input="$(cd "$input" && pwd)"
+  local output="${2:-$input/replays}"
+  shift; [[ $# -gt 0 ]] && shift
+  mkdir -p "$output"; output="$(cd "$output" && pwd)"
+  local unity
+  unity="$(find_unity)"
+  echo ">> Replays: $input -> $output"
+  "$unity" -batchmode -quit \
+    -projectPath "$PROJECT_ROOT" \
+    -executeMethod NSFGrant.EditorTools.Replay.SessionReplayVideos.RenderAll \
+    -replayIn "$input" -replayOut "$output" "$@" \
+    -logFile -
+}
+
 case "${1:-}" in
   build-pages)  build_pages ;;
   setup)        run_unity NSFGrant.EditorTools.CiTools.SetupProject ;;
@@ -99,8 +118,9 @@ case "${1:-}" in
   build-webgl)  run_unity NSFGrant.EditorTools.CiTools.BuildWebGL WebGL ;;
   build-webxr)  run_unity NSFGrant.EditorTools.CiTools.BuildWebXR WebGL ;;
   screenshots)  run_unity_graphics NSFGrant.EditorTools.SceneScreenshotCapture.CaptureAll ;;
+  replay-videos) shift; replay_videos "$@" ;;
   *)
-    echo "Usage: $0 {setup|build-quest|build-webgl|build-webxr|build-pages|screenshots}" >&2
+    echo "Usage: $0 {setup|build-quest|build-webgl|build-webxr|build-pages|screenshots|replay-videos <dir> [out]}" >&2
     exit 64
     ;;
 esac
