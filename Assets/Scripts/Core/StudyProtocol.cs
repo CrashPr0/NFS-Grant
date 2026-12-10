@@ -76,6 +76,13 @@ namespace NSFGrant.Core
         public const float ZoneExploredSeconds = 30f;
 
         /// <summary>
+        /// The mid-study questions also wait for this much exploration, as
+        /// described to VERA (Dec 9): at least five minutes of exploration
+        /// and two distinct SDG zones, both required.
+        /// </summary>
+        public const float MidStudyMinExplorationSeconds = 300f;
+
+        /// <summary>
         /// Browser payment threshold from the consent form: at least five
         /// minutes of active exploration. Logged, not enforced.
         /// </summary>

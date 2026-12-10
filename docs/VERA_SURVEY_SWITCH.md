@@ -29,7 +29,7 @@ VQF notes: the importer rejects a description containing `../` (the server's fir
 It applies only to sessions started from a VERA participant link:
 
 - No Qualtrics links are offered.
-- After the second room the app starts VERA's Mid-VR questionnaire (`VeraSession.TryStartMidSurvey`). It opens in the headset browser and VERA returns the participant to VR when they submit. If the build has no survey named "Mid...", M1-M4 fall back to the in-headset panel.
+- Once the participant has explored two rooms and at least five minutes, the app starts VERA's Mid-VR questionnaire (`VeraSession.TryStartMidSurvey`). It opens in the headset browser and VERA returns the participant to VR when they submit. If the build has no survey named "Mid...", M1-M4 fall back to the in-headset panel.
 - The done screen tells the participant to stay on the page for the final questions.
 
 Other places, such as the GitHub Pages copy, stay on Qualtrics.
@@ -39,7 +39,7 @@ Other places, such as the GitHub Pages copy, stay on Qualtrics.
 None of these have been tested, because they need a live VERA session:
 
 - [ ] The pre-study questionnaire appears before the hall.
-- [ ] VERA's mid-study questionnaire opens after the second room, and VERA puts the participant back in VR after submitting.
+- [ ] VERA's mid-study questionnaire opens after two rooms and five minutes, and VERA puts the participant back in VR after submitting.
 - [ ] Answers to all three questionnaires show up in the VERA portal.
 - [ ] The post-study questionnaire opens after finishing, without leaving the headset browser.
 - [ ] Questions can be skipped. The consent form says participants may decline, and several items have no "Prefer not to answer" choice.

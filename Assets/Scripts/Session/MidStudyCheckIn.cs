@@ -164,9 +164,13 @@ namespace NSFGrant.Session
                 }
             }
 
-            // Wait for a calm moment: not over the VR "end exploring?"
-            // confirmation or an open in-headset browser tab.
-            if (_explored.Count >= 2 && !VRSurveyPanel.IsOpen && !VRWebPanel.IsOpen && !_quiz.IsVisible)
+            // Both conditions from the protocol: two distinct zones explored
+            // and five minutes of exploration. Then wait for a calm moment:
+            // not over the VR "end exploring?" confirmation or an open
+            // in-headset browser tab.
+            if (_explored.Count >= 2 &&
+                _intake.ExplorationSeconds >= StudyProtocol.MidStudyMinExplorationSeconds &&
+                !VRSurveyPanel.IsOpen && !VRWebPanel.IsOpen && !_quiz.IsVisible)
             {
                 _shown = true;
                 // No consent link: ask nothing, in Qualtrics or in-app, and

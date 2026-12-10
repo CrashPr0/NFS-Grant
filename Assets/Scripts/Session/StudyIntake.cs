@@ -306,6 +306,9 @@ namespace NSFGrant.Session
             ((_midStudy != null && _midStudy.Completed) ||
              Time.unscaledTime - _explorationStart >= StudyProtocol.PaymentMinExplorationSeconds);
 
+        /// <summary>Seconds since exploration began (0 before it does).</summary>
+        public float ExplorationSeconds => IsExploring ? Time.unscaledTime - _explorationStart : 0f;
+
         /// <summary>True waiting for a participant ID (no ?pid= and no ID entered yet).</summary>
         public bool IsAwaitingIntake => _phase == Phase.Intake && !_waitingForVera;
 
