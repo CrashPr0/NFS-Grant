@@ -160,9 +160,11 @@ namespace NSFGrant.Vera
         /// <summary>
         /// Starts the experiment's Mid-VR questionnaire through VERA (the
         /// survey imported on the portal whose name contains "mid", fetched
-        /// into Resources/GeneratedSurveyInfos by VERA > Surveys). It runs in
-        /// the headset browser and VERA returns the participant to VR when
-        /// they submit; onDone runs then. Returns false, starting nothing,
+        /// into Resources/GeneratedSurveyInfos by VERA > Surveys). In a
+        /// headset it runs on the hall's world-space panel (VeraWorldSurvey)
+        /// so the participant stays in VR; otherwise, or if it has question
+        /// types that panel can't ask, in VERA's web form, which leaves VR
+        /// until they submit. onDone runs after. Returns false, starting nothing,
         /// when there is no VERA session or no such survey in this build.
         /// </summary>
         public static bool TryStartMidSurvey(Action onDone)
@@ -177,7 +179,16 @@ namespace NSFGrant.Vera
                 if (info != null && info.surveyName != null &&
                     info.surveyName.IndexOf("mid", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    VERASessionManager.StartSurvey(info, onDone, runInWeb: true, transportToLobby: false);
+                    if (NSFGrant.Core.StudyProtocol.VeraSurveysInWorld && NSFGrant.Core.PlatformDetector.IsXRActive &&
+                        VeraWorldSurvey.CanShow(info))
+                    {
+                        // On the hall's own panel, without leaving VR.
+                        VeraWorldSurvey.Start(info, onDone);
+                    }
+                    else
+                    {
+                        VERASessionManager.StartSurvey(info, onDone, runInWeb: true, transportToLobby: false);
+                    }
                     return true;
                 }
             }

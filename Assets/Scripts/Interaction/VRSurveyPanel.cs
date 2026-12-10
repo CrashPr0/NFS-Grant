@@ -185,6 +185,10 @@ namespace NSFGrant.Interaction
                 c.Options.Add(new Option { Label = "No, keep exploring", Enabled = true,
                     OnChoose = () => _confirmOpen = false });
             }
+            else if (NSFGrant.Vera.VeraWorldSurvey.IsActive)
+            {
+                AddVeraSurveyContent(c);
+            }
             else if (PdfBridge.IsActive)
             {
                 AddPdfContent(c);
@@ -346,6 +350,69 @@ namespace NSFGrant.Interaction
                 OnChoose = () => _idBuffer = "" });
             c.Options.Add(new Option { Label = "Confirm", Enabled = hasText,
                 OnChoose = () => _idConfirming = true });
+        }
+
+        /// <summary>
+        /// A VERA questionnaire asked in the world (VeraWorldSurvey): a short
+        /// intro, one question per screen (a matrix one row per screen), then
+        /// a thank-you once VERA has the answers.
+        /// </summary>
+        private static void AddVeraSurveyContent(Content c)
+        {
+            c.KeepPlacement = true;
+            switch (NSFGrant.Vera.VeraWorldSurvey.CurrentStep)
+            {
+                case NSFGrant.Vera.VeraWorldSurvey.Step.Intro:
+                    int n = NSFGrant.Vera.VeraWorldSurvey.QuestionCount;
+                    c.Header = "QUICK QUESTIONS";
+                    c.Body = $"Please pause to answer {n} short question{(n == 1 ? "" : "s")}. " +
+                             "Point at an answer and pull the trigger.";
+                    c.Options.Add(new Option { Label = "Start", Enabled = true,
+                        OnChoose = NSFGrant.Vera.VeraWorldSurvey.BeginQuestions });
+                    break;
+
+                case NSFGrant.Vera.VeraWorldSurvey.Step.Question:
+                    int index = NSFGrant.Vera.VeraWorldSurvey.QuestionIndex;
+                    int count = NSFGrant.Vera.VeraWorldSurvey.QuestionCount;
+                    var q = NSFGrant.Vera.VeraWorldSurvey.Current;
+                    bool selectAll = NSFGrant.Vera.VeraWorldSurvey.IsSelectAll(q);
+                    c.Header = "QUICK QUESTIONS";
+                    c.Counter = $"Q {index + 1} / {count}";
+                    c.Progress = count > 0 ? (index + 1f) / count : 0f;
+                    c.Body = NSFGrant.Vera.VeraWorldSurvey.CurrentPrompt;
+                    string[] options = NSFGrant.Vera.VeraWorldSurvey.CurrentOptions;
+                    for (int i = 0; i < options.Length; i++)
+                    {
+                        int option = i;
+                        string label = options[i];
+                        if (selectAll) label = (NSFGrant.Vera.VeraWorldSurvey.IsSelected(i) ? "[X]  " : "[  ]  ") + label;
+                        c.Options.Add(new Option { Label = label, Enabled = true,
+                            OnChoose = () => NSFGrant.Vera.VeraWorldSurvey.Choose(option) });
+                    }
+                    if (selectAll)
+                    {
+                        c.Options.Add(new Option { Label = "Next", Enabled = NSFGrant.Vera.VeraWorldSurvey.CanGoNext,
+                            OnChoose = NSFGrant.Vera.VeraWorldSurvey.Next });
+                    }
+                    if (NSFGrant.Vera.VeraWorldSurvey.CanGoBack)
+                    {
+                        c.Options.Add(new Option { Label = "Back", Enabled = true,
+                            OnChoose = NSFGrant.Vera.VeraWorldSurvey.Back });
+                    }
+                    break;
+
+                case NSFGrant.Vera.VeraWorldSurvey.Step.Sending:
+                    c.Header = "QUICK QUESTIONS";
+                    c.Body = "Saving your answers...";
+                    break;
+
+                default: // Done
+                    c.Header = "QUICK QUESTIONS";
+                    c.Body = NSFGrant.Vera.VeraWorldSurvey.EndText;
+                    c.Options.Add(new Option { Label = "Continue exploring", Enabled = true,
+                        OnChoose = NSFGrant.Vera.VeraWorldSurvey.Finish });
+                    break;
+            }
         }
 
         /// <summary>

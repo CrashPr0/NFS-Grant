@@ -490,6 +490,13 @@ namespace NSFGrant.Session
             string link = PostSurveyLink;
             bool showSurvey = link != null && BrowserTab.IsSupported && PlatformDetector.IsXRActive;
 
+            // Logged before StopSession, which closes VERA's data files.
+            bool exitForVera = !showSurvey && _surveysOnVera && PlatformDetector.IsXRActive;
+            if (exitForVera)
+            {
+                StudyEventLogger.Instance?.LogEvent("post_survey_opened", "", "source=vera_exit_vr");
+            }
+
             session.StopSession();
             _phase = Phase.Done;
             if (Application.platform == RuntimePlatform.WebGLPlayer) MarkPidFinished();
@@ -498,6 +505,17 @@ namespace NSFGrant.Session
             {
                 StudyEventLogger.Instance?.LogEvent("post_survey_opened", "", "source=headset_auto");
                 BrowserTab.OpenReader(link, "Final survey");
+            }
+            else if (exitForVera)
+            {
+                // VERA's page shows its Post-VR questionnaire once the session
+                // above has finished saving, but a page can't be seen from
+                // inside an immersive session, so the participant was left in
+                // VR with nothing to answer. Leave VR now; the page shows the
+                // done card ("stay on this page...") until VERA's form opens.
+#if UNITY_WEBGL && !UNITY_EDITOR
+                NSFGrant.WebXRAdapter.WebXRInput.ExitVR();
+#endif
             }
         }
 

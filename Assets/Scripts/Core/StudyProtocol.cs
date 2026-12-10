@@ -53,6 +53,14 @@ namespace NSFGrant.Core
         public static readonly bool SurveysOnVera = true;
 
         /// <summary>
+        /// In a headset, VERA's mid-study questionnaire runs on the hall's
+        /// own world-space panel (Vera.VeraWorldSurvey) instead of VERA's web
+        /// form, so the participant doesn't leave VR. Answers still go to
+        /// VERA's questionnaire results.
+        /// </summary>
+        public static readonly bool VeraSurveysInWorld = true;
+
+        /// <summary>
         /// The post-exploration value-ranking task is not among the
         /// approved instruments, so it is skipped.
         /// </summary>
