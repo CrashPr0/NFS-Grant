@@ -62,6 +62,14 @@ namespace NSFGrant.EditorTools
         private static Texture2D _noise;
         private static Texture2D _basin;
 
+        /// <summary>Drops cached textures so the next build bakes fresh ones.</summary>
+        public static void Reset()
+        {
+            _flow = null;
+            _noise = null;
+            _basin = null;
+        }
+
         public static Texture2D FlowTexture()
         {
             if (_flow == null)

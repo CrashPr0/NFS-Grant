@@ -14,7 +14,7 @@
 //   _Streaks = 0  basin: ripple pattern carried outward from where the
 //                 sheets land by a second baked flow map, with foam and
 //                 faint rings starting there, plus view-angle (Fresnel)
-//                 sheen and small sparkles. Five texture reads.
+//                 sheen and small glints. Five texture reads.
 //
 // Pattern motion: the texture moves ALONG _ScrollSpeed (sample = uv -
 // scroll * t). The previous version added scroll*t to the sample point,
@@ -213,9 +213,9 @@ Shader "NSFGrant/AnimatedWater"
                 fixed3 rgb = _Color.rgb * lerp(0.85, 1.15, shimmer);
                 rgb = lerp(rgb, _FoamColor.rgb, fresnel * 0.45);
 
-                // Small sparkles where both layers peak together.
-                float sparkle = smoothstep(0.78, 0.95, n1 * n2 * 1.6);
-                rgb += _FoamColor.rgb * sparkle * _FoamStrength * 0.5;
+                // Small glints where both layers peak together.
+                float sparkle = smoothstep(0.95, 1.3, n1 * n2 * 1.6);
+                rgb = lerp(rgb, _FoamColor.rgb, sparkle * _FoamStrength * 1.5);
 
                 // Churned-up foam where the sheets land.
                 float foam = saturate(flow.b * (0.35 + 0.9 * n2)) * _FoamStrength * 2.0;

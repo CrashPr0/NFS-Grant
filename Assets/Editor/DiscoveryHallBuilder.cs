@@ -42,6 +42,7 @@ namespace NSFGrant.EditorTools
             // editor session re-bakes instead of pointing at dead assets.
             _plasterTexture = null;
             _terrazzoTexture = null;
+            WaterFlowBaker.Reset();
             ProceduralPlanter.Reset();
             ProceduralDocent.Reset();
             _contactShadows.Clear();
