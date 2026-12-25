@@ -276,14 +276,20 @@ today, with prefab visuals instead of primitives.
 > depends only on a piece's size, so all three rooms wear identically;
 > panels, colliders and bounds are unchanged.
 >
-> **Status (2026-12-25, waterfall turbulence, authored without Unity):**
-> the hub water runs on baked textures instead of per-pixel procedural
-> noise (`Assets/Editor/WaterTextures.cs`): a tiling noise and two flow
-> maps. The sheets gather into strands that churn where they meet, and the
-> basin is pushed outward from the foot of the fall with foam and fading
-> rings. Three texture fetches per pixel; no added geometry, particles or
-> passes. In an offline render of the shader the hub water kept its
-> previous average brightness and contrast.
+> **Status (2026-12-25, waterfall, combined drafts):** the hub water uses
+> one baked flow-map path (`Assets/Editor/WaterFlowBaker.cs`,
+> `NSFGrant/AnimatedWater`). The sheets part around three ledges, gather
+> into strands that churn where they meet, and the inner sheet fades in
+> at the top. The basin foams where the sheets land, flows outward, and
+> shows faint rings. Noise is baked (broad streaks, fine streaks, foam
+> lace); each water pixel does five small texture reads. No added
+> geometry, particles or passes. Not yet seen in Unity.
+>
+> **Status (2026-12-25, hub ground shadows; not yet seen in Unity):** the
+> waterfall basin and welcome plinth now have a soft contact patch on
+> every platform, because the hub floor shader receives no real-time
+> shadows. The welcome sign gets a headset-only patch on its dais. Three
+> extra quads on `NSFGrant/ContactShadow`; hub only.
 >
 > **Status (2026-12-25, corner shading, authored headless):** baked
 > ambient occlusion in the corners of the rooms, corridors and hub, on the

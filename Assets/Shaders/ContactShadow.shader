@@ -7,8 +7,9 @@
 // when _Core is set (benches, square pilasters). Used under the planters,
 // benches, hub columns and room pilasters everywhere, because none of them
 // gets a visible real-time shadow on either platform (see
-// DiscoveryHallBuilder, "contact shadows"), and, in the headset only (layer
-// XROnlyVisual), under docents.
+// DiscoveryHallBuilder, "contact shadows"). The hub basin and welcome
+// plinth use the same shader with the default ellipse. Headset-only
+// patches (layer XROnlyVisual) cover docents and the welcome sign.
 // Stereo-instancing macros and GPU instancing like the other NSFGrant
 // shaders; fades out with the scene fog.
 Shader "NSFGrant/ContactShadow"
