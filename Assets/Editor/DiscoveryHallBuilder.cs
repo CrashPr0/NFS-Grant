@@ -44,10 +44,10 @@ namespace NSFGrant.EditorTools
             _terrazzoTexture = null;
             ProceduralPlanter.Reset();
             ProceduralDocent.Reset();
-            CornerOcclusion.Reset();
             _contactShadows.Clear();
             _contactShadowMaterial = null;
             System.Array.Clear(_hubPlaques, 0, _hubPlaques.Length);
+            CornerOcclusion.Reset();
 
             Scene scene = EditorSceneManager.NewScene(
                 NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
