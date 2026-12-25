@@ -246,6 +246,15 @@ today, with prefab visuals instead of primitives.
 > All additions are symmetric across rooms/conditions per the Part A
 > invariants. Texture caveat: `ApplySurfaceTexture` must only run after
 > `ApplyColor` (which clones the material); it mutates the clone.
+>
+> **Status (2026-12-25, edge wear, authored without Unity):** the
+> baseboards, doorway jambs and plinths, and the hub benches have softened
+> edges, rubbed lighter in patches with a little grime behind them
+> (`Assets/Editor/SurfaceWear.cs`). It is a baked trim sheet
+> (`DiscoveryHallEdgeWear.asset`, 512x128) on beveled boxes: same Lit
+> material and texture count as before, 68 triangles per piece instead of
+> 12, over 42 pieces (about 2,400 more triangles in all). The pattern depends only on a piece's size, so all
+> three rooms wear identically; panels, colliders and bounds are unchanged.
 
 - **URP migration:** convert materials, set Quest-appropriate URP asset
   (single-pass instanced, MSAA 4×, fixed-foveated rendering, baked GI +

@@ -20,6 +20,9 @@ State as of the evening of 2026-06-12, on branch
   - [ ] framed panels, walls, platform discs look right; you cannot
         walk through walls,
   - [ ] SDG 13 shows the 2025 progress card + both UN photos with captions,
+  - [ ] baseboards, doorway jambs and hub benches have softened, worn
+        edges: patchy, no seams across a face, no shimmer at a distance
+        in the headset, and the same in all three rooms,
   - [ ] hub waterfall sheets scroll and the basin ripples
         (`NSFGrant/AnimatedWater`); with `?cond=guided`, the docent
         beacon pulses (`NSFGrant/EmissivePulse`) — both must animate in
