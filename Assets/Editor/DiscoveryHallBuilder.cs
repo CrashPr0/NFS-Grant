@@ -1629,6 +1629,7 @@ namespace NSFGrant.EditorTools
             // strong parallax/depth cue in the headset, where the bare
             // walls otherwise read as a flat backdrop.
             CreateColonnade(hub.transform);
+            CreateHubGroundShadows(hub.transform);
 
             // Cool accent light picking out the waterfall (realtime
             // placeholder; bake before Quest trials).
@@ -1770,6 +1771,58 @@ namespace NSFGrant.EditorTools
             var material = new Material(shader);
             material.SetColor("_Color", color);
             return material;
+        }
+
+        /// <summary>
+        /// Soft shadows where the waterfall basin and the welcome plinth
+        /// meet the floor. The hub floor's shader receives no real-time
+        /// shadows, so without these both look pasted onto it on every
+        /// platform. Hub only, so no room gains anything.
+        /// </summary>
+        private static void CreateHubGroundShadows(Transform hub)
+        {
+            var shader = Shader.Find("NSFGrant/ContactShadow");
+            if (shader == null)
+            {
+                Debug.LogWarning("[DiscoveryHallBuilder] NSFGrant/ContactShadow not found; no hub ground shadows.");
+                return;
+            }
+
+            // Each patch is its object's outline scaled up by 1 / outline,
+            // so it is darkest exactly at the edge and gone at the quad's.
+            const float outline = 0.8f;
+            var edge = new Material(shader) { name = "GroundShadow", enableInstancing = true };
+            edge.SetFloat("_Softness", 1f - outline);
+
+            const float hubFloorTop = 0.035f;
+            CreateGroundShadow(hub, "BasinShadow", new Vector3(0f, hubFloorTop, -4.7f),
+                new Vector2(3.4f, 2.4f) / outline, edge);
+            CreateGroundShadow(hub, "PlinthShadow", new Vector3(0f, hubFloorTop, -0.5f),
+                new Vector2(1.6f, 1.6f) / outline, edge);
+
+            // The sign over its dais. The desktop gets a real shadow there;
+            // headset cameras draw none, so only they see this patch.
+            var under = new Material(shader) { name = "SignShadow", enableInstancing = true };
+            CreateGroundShadow(hub, "SignShadow", new Vector3(0f, 0.06f, -0.5f),
+                new Vector2(1.5f, 0.8f), under).layer = XROnlyVisualLayer;
+        }
+
+        /// <summary>One flat, colliderless shadow quad just above <paramref name="floorPos"/>.</summary>
+        private static GameObject CreateGroundShadow(Transform parent, string name,
+            Vector3 floorPos, Vector2 size, Material material)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = name;
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            quad.transform.SetParent(parent, false);
+            quad.transform.localPosition = floorPos + Vector3.up * 0.004f;
+            quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            quad.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var renderer = quad.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return quad;
         }
 
         /// <summary>
