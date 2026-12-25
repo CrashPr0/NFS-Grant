@@ -47,6 +47,7 @@ namespace NSFGrant.EditorTools
             _contactShadows.Clear();
             _contactShadowMaterial = null;
             System.Array.Clear(_hubPlaques, 0, _hubPlaques.Length);
+            CornerOcclusion.Reset();
 
             Scene scene = EditorSceneManager.NewScene(
                 NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -496,6 +497,10 @@ namespace NSFGrant.EditorTools
                 null, null, detailText: ideas,
                 customBody: zone => BuildActionPanel(zone.transform, themeColor));
             action.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+            // Baked corner shading, last: it is measured off the walls and
+            // the exhibit slots above. One mesh shared by all three rooms.
+            CornerOcclusion.AddToRoom(root.transform, content.StationId);
 
             return station;
         }
@@ -1709,6 +1714,8 @@ namespace NSFGrant.EditorTools
                 "Three exhibit rooms lead off this hub. Look closely, explore " +
                 "the exhibits, and pick an action for your library.",
                 new Vector3(0f, 0f, 0.6f), 0.015f, 34, TextAnchor.MiddleCenter);
+
+            CornerOcclusion.AddToHub(hub.transform);
         }
 
         /// <summary>Animated translucent water sheet facing the hub center (+Z).</summary>
