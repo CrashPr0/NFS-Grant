@@ -149,19 +149,10 @@ namespace NSFGrant.EditorTools
             return pixels;
         }
 
-        /// <summary>Smooth value noise in [0, 1], repeating every <paramref name="periodX"/> cells in x.</summary>
+        /// <summary>Value noise that repeats along the edge only.</summary>
         private static float Noise(float x, float y, int periodX, int seed)
         {
-            int x0 = Mathf.FloorToInt(x);
-            int y0 = Mathf.FloorToInt(y);
-            float tx = Mathf.SmoothStep(0f, 1f, x - x0);
-            float ty = Mathf.SmoothStep(0f, 1f, y - y0);
-            int x1 = (x0 + 1) % periodX;
-            x0 %= periodX;
-            return Mathf.Lerp(
-                Mathf.Lerp(DiscoveryHallBuilder.Hash01(x0, y0, seed), DiscoveryHallBuilder.Hash01(x1, y0, seed), tx),
-                Mathf.Lerp(DiscoveryHallBuilder.Hash01(x0, y0 + 1, seed), DiscoveryHallBuilder.Hash01(x1, y0 + 1, seed), tx),
-                ty);
+            return DiscoveryHallBuilder.PeriodicNoise(x, y, periodX, int.MaxValue, seed);
         }
 
         // --------------------------------------------------------------- mesh

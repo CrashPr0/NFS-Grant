@@ -45,6 +45,7 @@ namespace NSFGrant.EditorTools
             ProceduralPlanter.Reset();
             ProceduralDocent.Reset();
             SurfaceWear.Reset();
+            WaterTextures.Reset();
             _contactShadows.Clear();
             _contactShadowMaterial = null;
             System.Array.Clear(_hubPlaques, 0, _hubPlaques.Length);
@@ -1666,10 +1667,15 @@ namespace NSFGrant.EditorTools
             CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinRim",
                 new Vector3(0f, 0.18f, -4.7f), new Vector3(3.4f, 0.18f, 2.4f), stone);
             var pond = CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinWater",
-                new Vector3(0f, 0.35f, -4.7f), new Vector3(3.1f, 0.03f, 2.1f), Color.white);
+                new Vector3(0f, 0.35f, -4.7f),
+                new Vector3(WaterTextures.PoolWidth, 0.03f, WaterTextures.PoolDepth), Color.white);
             pond.GetComponent<Renderer>().sharedMaterial = AnimatedWaterMaterial(
                 new Color(0.5f, 0.75f, 0.95f, 0.55f), new Vector2(0.04f, 0.05f), 1.1f,
                 seed: 2f, fallingSheet: false);
+            // Where the pool's flow map lies in the world: the water disc's
+            // own footprint. The hub sits at the origin and never moves.
+            pond.GetComponent<Renderer>().sharedMaterial.SetVector("_PoolRect",
+                new Vector4(0f, -4.7f, WaterTextures.PoolWidth, WaterTextures.PoolDepth));
             CreateWaterfallMist(hub.transform, new Vector3(0f, 0.35f, -4.7f));
 
             // Spatialized waterfall sound, synthesized at runtime (no audio
@@ -1763,6 +1769,8 @@ namespace NSFGrant.EditorTools
             // into moire; the basin uses the still-pool mode (no streaks).
             material.SetFloat("_Seed", seed);
             material.SetFloat("_Streaks", fallingSheet ? 1f : 0f);
+            material.SetTexture("_NoiseTex", WaterTextures.Noise());
+            material.SetTexture("_FlowMap", fallingSheet ? WaterTextures.SheetFlow() : WaterTextures.PoolFlow());
             return material;
         }
 
@@ -2348,6 +2356,25 @@ namespace NSFGrant.EditorTools
             uint h = (uint)(x * 374761393 + y * 668265263 + seed * 2246822519);
             h = (h ^ (h >> 13)) * 1274126177u;
             return ((h >> 8) & 0xFFFF) / 65535f;
+        }
+
+        /// <summary>
+        /// Smooth value noise in [0, 1] at (x, y) in cells, repeating every
+        /// periodX by periodY cells. For x, y >= 0.
+        /// </summary>
+        internal static float PeriodicNoise(float x, float y, int periodX, int periodY, int seed)
+        {
+            int x0 = Mathf.FloorToInt(x);
+            int y0 = Mathf.FloorToInt(y);
+            float tx = Mathf.SmoothStep(0f, 1f, x - x0);
+            float ty = Mathf.SmoothStep(0f, 1f, y - y0);
+            int x1 = (x0 + 1) % periodX;
+            int y1 = (y0 + 1) % periodY;
+            x0 %= periodX;
+            y0 %= periodY;
+            return Mathf.Lerp(
+                Mathf.Lerp(Hash01(x0, y0, seed), Hash01(x1, y0, seed), tx),
+                Mathf.Lerp(Hash01(x0, y1, seed), Hash01(x1, y1, seed), tx), ty);
         }
 
         /// <summary>
