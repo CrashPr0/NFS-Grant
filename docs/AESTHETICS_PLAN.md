@@ -246,6 +246,18 @@ today, with prefab visuals instead of primitives.
 > All additions are symmetric across rooms/conditions per the Part A
 > invariants. Texture caveat: `ApplySurfaceTexture` must only run after
 > `ApplyColor` (which clones the material); it mutates the clone.
+>
+> **Status (2026-12-25, corner shading, authored headless):** baked
+> ambient occlusion in the corners of the rooms, corridors and hub, on the
+> floor under the exhibit panels, and on the wall behind the wall-mounted
+> panel (`CornerOcclusion.cs`, `NSFGrant/CornerOcclusion`). It is a set of
+> gradient quads multiplied onto the architecture: 4 draw calls and ~600
+> triangles for the whole hall, no textures, no screen-space pass, no
+> depth texture. All three rooms draw the same mesh, and the patches under
+> the panels belong to the four slots rather than the panels, so
+> counterbalancing never changes what a format stands on. Strengths and
+> reaches are the constants at the top of `CornerOcclusion.cs`. Not yet
+> seen in Unity or a headset.
 
 - **URP migration:** convert materials, set Quest-appropriate URP asset
   (single-pass instanced, MSAA 4×, fixed-foveated rendering, baked GI +
