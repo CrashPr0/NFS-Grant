@@ -11,8 +11,12 @@
 //     top, shaded underside - instead of as flat cards.
 //   - Cel lighting: a soft-edged light cutoff between shadow and lit
 //     greens, plus a highlight band on the sunny side.
-//   - Fake subsurface scattering: leaves glow when the viewer looks
-//     toward the key light through the crown; outer cards glow most.
+//   - Fake subsurface scattering, two parts: light soaking through thin
+//     foliage warms the shaded side from any angle (crown thickness toward
+//     the key light is baked per card by ProceduralPlanter, TEXCOORD1.z),
+//     and leaves glow when the viewer looks toward the key light through
+//     the crown. The key light is on the visitors' side of each planter,
+//     so the second part alone never showed from the front.
 //   - Rim light on the silhouette; inner-crown occlusion.
 //   - Motion: the shared breeze (NSFGrantTree.cginc) plus a small per-card
 //     flutter; a centimetre or two at most, so the planters (identical at
@@ -34,6 +38,7 @@ Shader "NSFGrant/StylizedLeaves"
         _SSSColor ("Subsurface", Color) = (0.62, 0.84, 0.26, 1)
         _SSSPower ("Subsurface Concentration", Range(1, 16)) = 3
         _SSSStrength ("Subsurface Strength", Range(0, 2)) = 0.6
+        _SSSSoak ("Subsurface Soak (shaded side)", Range(0, 1)) = 0.45
         _RimColor ("Rim", Color) = (0.55, 0.78, 0.36, 1)
         _RimStrength ("Rim Strength", Range(0, 1)) = 0.35
         _CrownCenter ("Crown Center (object)", Vector) = (0, 1.3, 0, 0)
@@ -62,7 +67,7 @@ Shader "NSFGrant/StylizedLeaves"
             float4 _MainTex_TexelSize;
             float _Cutoff;
             fixed4 _ShadowColor, _MidColor, _LitColor, _SSSColor, _RimColor;
-            float _LightCutoff, _BandSoftness, _SSSPower, _SSSStrength, _RimStrength;
+            float _LightCutoff, _BandSoftness, _SSSPower, _SSSStrength, _SSSSoak, _RimStrength;
             float4 _CrownCenter, _CrownRadii;
             float _FlutterStrength;
 
@@ -71,14 +76,14 @@ Shader "NSFGrant/StylizedLeaves"
                 float4 vertex : POSITION;    // card center (same for all 4 corners)
                 float4 color : COLOR;        // r: occlusion, g: tint, b: flutter phase, a: outerness
                 float2 uv : TEXCOORD0;       // corner 0..1
-                float2 card : TEXCOORD1;     // x: half size (m), y: spin (rad)
+                float3 card : TEXCOORD1;     // x: half size (m), y: spin (rad), z: light through the crown (0-1)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct v2f
             {
                 float4 pos : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                float3 uv : TEXCOORD0;            // xy: leaf sprite, z: light through the crown
                 float3 crownOffset : TEXCOORD1;   // from crown center, in crown radii
                 float3 worldPos : TEXCOORD2;
                 float4 color : TEXCOORD3;
@@ -115,7 +120,7 @@ Shader "NSFGrant/StylizedLeaves"
                 worldPos += TreeWind(worldPos, TreeOrigin());
 
                 o.pos = UnityWorldToClipPos(worldPos);
-                o.uv = v.uv;
+                o.uv = float3(v.uv, v.card.z);
                 o.worldPos = worldPos;
                 o.color = v.color;
                 UNITY_TRANSFER_FOG(o, o.pos);
@@ -124,11 +129,11 @@ Shader "NSFGrant/StylizedLeaves"
 
             fixed4 frag (v2f i) : SV_Target
             {
-                fixed4 tex = tex2D(_MainTex, i.uv);
+                fixed4 tex = tex2D(_MainTex, i.uv.xy);
 
                 // Keep leaf coverage from thinning out in the mips, then
                 // sharpen the edge to about one pixel.
-                float2 texel = i.uv * _MainTex_TexelSize.zw;
+                float2 texel = i.uv.xy * _MainTex_TexelSize.zw;
                 float2 dx = ddx(texel), dy = ddy(texel);
                 float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
                 float a = tex.a * (1.0 + mip * 0.25);
@@ -154,7 +159,11 @@ Shader "NSFGrant/StylizedLeaves"
                 col *= lerp(0.45, 1.0, saturate(depth * 1.1)) * lerp(0.7, 1.0, i.color.r);
 
                 float sss = pow(saturate(dot(viewDir, -keyDir)), _SSSPower);
-                col += _SSSColor.rgb * sss * _SSSStrength * saturate(depth) * i.color.a * tex.rgb;
+                sss *= _SSSStrength * saturate(depth) * i.color.a;
+                // Light soaking through thin foliage into the shaded side,
+                // seen from any angle. Fully lit leaves already show it.
+                sss += i.uv.z * (1.0 - lit) * _SSSSoak;
+                col += _SSSColor.rgb * sss * tex.rgb;
 
                 float rim = 1.0 - saturate(dot(n, viewDir));
                 col += _RimColor.rgb * (rim * rim * rim) * _RimStrength * (0.35 + 0.65 * lit) * tex.rgb;
