@@ -246,6 +246,17 @@ today, with prefab visuals instead of primitives.
 > All additions are symmetric across rooms/conditions per the Part A
 > invariants. Texture caveat: `ApplySurfaceTexture` must only run after
 > `ApplyColor` (which clones the material); it mutates the clone.
+>
+> **Status (2026-12-25, soft shadows; not yet seen in Unity):** benches, hub
+> columns and room pilasters now have soft contact shadows on both
+> platforms. The desktop showed none there even with real-time shadows on:
+> `NSFGrant/RadialFloor` receives no shadows, and each room's ceiling
+> already shades its whole floor from the straight-down key light.
+> `NSFGrant/ContactShadow` gained a rounded-box shape (`_Core`) for
+> rectangular footprints; round patches are unchanged. 24 quads on both
+> platforms (the 6 under the hub columns were headset-only before), no
+> textures, no shadow maps, instanced per shape. Pilaster patches are
+> identical at every corner of every room and clear of the exhibit panels.
 
 - **URP migration:** convert materials, set Quest-appropriate URP asset
   (single-pass instanced, MSAA 4×, fixed-foveated rendering, baked GI +
