@@ -4,13 +4,16 @@ using UnityEngine;
 namespace NSFGrant.EditorTools
 {
     /// <summary>
-    /// Bakes the two small textures NSFGrant/AnimatedWater reads for the hub
+    /// Bakes the small textures NSFGrant/AnimatedWater reads for the hub
     /// waterfall, on the CPU at scene-build time (works under -nographics,
     /// like the plaster and sky bakes):
     ///
     ///   DiscoveryHallWaterFlow   how the falling water departs from a
     ///                            straight drop. RG = velocity offset, B =
     ///                            white water.
+    ///   DiscoveryHallBasinFlow   how the basin water moves away from where
+    ///                            the sheets land. RG = velocity, B = foam,
+    ///                            A = distance from the landing line.
     ///   DiscoveryHallWaterNoise  tiling pattern the flow carries. R = broad
     ///                            streaks, G = fine streaks.
     ///
@@ -18,7 +21,7 @@ namespace NSFGrant.EditorTools
     /// (potential flow past an obstacle, softened at the core), breaking up
     /// more the further it falls (curl noise, so nothing appears or vanishes
     /// mid-sheet). Everything is a fixed function of position: every build
-    /// and every participant gets the same waterfall. Both textures hold
+    /// and every participant gets the same waterfall. The textures hold
     /// data, not color, so they are created linear.
     /// </summary>
     public static class WaterFlowBaker
@@ -29,6 +32,18 @@ namespace NSFGrant.EditorTools
         public const int FlowWidth = 128;
         public const int FlowHeight = 256;
         public const int NoiseSize = 256;
+        public const int BasinMapSize = 128;
+
+        /// <summary>Basin water disc diameters in meters (local x, z).</summary>
+        public static readonly Vector2 BasinSize = new Vector2(3.1f, 2.1f);
+
+        // Where the sheets meet the water: a line this far from the disc
+        // center (local z, meters), this long to either side.
+        private const float LandingZ = -0.58f;
+        private const float LandingHalfWidth = 0.85f;
+
+        /// <summary>Distance (meters) the basin map's alpha channel spans.</summary>
+        public const float RippleRange = 2f;
 
         private const string AssetDir = "Assets/StudyContent";
 
@@ -45,6 +60,7 @@ namespace NSFGrant.EditorTools
 
         private static Texture2D _flow;
         private static Texture2D _noise;
+        private static Texture2D _basin;
 
         public static Texture2D FlowTexture()
         {
@@ -54,6 +70,16 @@ namespace NSFGrant.EditorTools
                     FlowWidth, FlowHeight, TextureWrapMode.Clamp);
             }
             return _flow;
+        }
+
+        public static Texture2D BasinTexture()
+        {
+            if (_basin == null)
+            {
+                _basin = Save("DiscoveryHallBasinFlow", BakeBasin(),
+                    BasinMapSize, BasinMapSize, TextureWrapMode.Clamp);
+            }
+            return _basin;
         }
 
         public static Texture2D NoiseTexture()
@@ -86,6 +112,17 @@ namespace NSFGrant.EditorTools
                 new Vector2(size.x / SheetSize.x, size.y / SheetSize.y));
             material.SetTextureOffset("_FlowMap",
                 new Vector2(offsetMeters.x / SheetSize.x, offsetMeters.y / SheetSize.y));
+        }
+
+        /// <summary>Points the basin's material at its flow map.</summary>
+        public static void ApplyBasin(Material material)
+        {
+            if (material.HasProperty("_FlowMap"))
+            {
+                material.SetTexture("_FlowMap", BasinTexture());
+                // Far gentler than the fall: the basin should stay calm.
+                material.SetFloat("_FlowStrength", 0.05f);
+            }
         }
 
         public static Color32[] BakeFlow()
@@ -150,6 +187,52 @@ namespace NSFGrant.EditorTools
                     pixels[y * FlowWidth + x] = new Color32(
                         EncodeSigned(velocity.x), EncodeSigned(velocity.y),
                         Encode01(foam), 255);
+                }
+            }
+            return pixels;
+        }
+
+        public static Color32[] BakeBasin()
+        {
+            var pixels = new Color32[BasinMapSize * BasinMapSize];
+            for (int y = 0; y < BasinMapSize; y++)
+            {
+                for (int x = 0; x < BasinMapSize; x++)
+                {
+                    // The map covers the disc's bounding square; -1..1 here.
+                    var unit = new Vector2((x + 0.5f) / BasinMapSize * 2f - 1f,
+                                           (y + 0.5f) / BasinMapSize * 2f - 1f);
+                    var p = new Vector2(unit.x * BasinSize.x * 0.5f, unit.y * BasinSize.y * 0.5f);
+
+                    // Away from the nearest point of the landing line,
+                    // slowing as it spreads.
+                    var nearest = new Vector2(
+                        Mathf.Clamp(p.x, -LandingHalfWidth, LandingHalfWidth), LandingZ);
+                    Vector2 away = p - nearest;
+                    float dist = away.magnitude;
+                    Vector2 velocity = away / (dist + 0.08f) * (0.15f + 0.85f * Mathf.Exp(-dist / 0.6f));
+
+                    // The rim turns the outflow sideways instead of letting
+                    // it run into the stone.
+                    float r = unit.magnitude;
+                    if (r > 0.001f)
+                    {
+                        var normal = new Vector2(unit.x / BasinSize.x, unit.y / BasinSize.y);
+                        normal = normal / normal.magnitude;
+                        float outward = velocity.x * normal.x + velocity.y * normal.y;
+                        velocity -= normal * (Mathf.Max(outward, 0f) * Smooth(0.55f, 1f, r));
+                    }
+                    velocity += CurlNoise(p + new Vector2(2f, 2f)) * 0.35f;
+
+                    // Foam piles up along the landing line, with loose
+                    // patches carried a little way out.
+                    float patches = TileNoise(p.x / 4f + 0.5f, p.y / 4f + 0.5f, 24, 24, 163);
+                    float foam = Mathf.Exp(-dist * dist / 0.02f)
+                        + 0.55f * patches * Mathf.Exp(-dist / 0.3f);
+
+                    pixels[y * BasinMapSize + x] = new Color32(
+                        EncodeSigned(velocity.x), EncodeSigned(velocity.y),
+                        Encode01(foam), Encode01(dist / RippleRange));
                 }
             }
             return pixels;

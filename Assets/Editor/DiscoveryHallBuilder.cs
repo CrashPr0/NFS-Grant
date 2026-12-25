@@ -1639,7 +1639,7 @@ namespace NSFGrant.EditorTools
             // namesake centerpiece. The two sheets scroll downward (the
             // inner one faster), bent by one shared baked flow map so they
             // part around the same ledges (WaterFlowBaker), and the basin
-            // ripples slowly, all on the GPU via NSFGrant/AnimatedWater.
+            // flows outward from where they land, all on the GPU via NSFGrant/AnimatedWater.
             var stone = new Color(0.36f, 0.38f, 0.42f);
             CreateWall(hub.transform, "WaterfallMonolith",
                 new Vector3(0f, 2f, -5.55f), new Vector3(2.4f, 4f, 0.5f), stone);
@@ -1656,9 +1656,12 @@ namespace NSFGrant.EditorTools
                 new Vector3(0f, 0.18f, -4.7f), new Vector3(3.4f, 0.18f, 2.4f), stone);
             var pond = CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinWater",
                 new Vector3(0f, 0.35f, -4.7f), new Vector3(3.1f, 0.03f, 2.1f), Color.white);
-            pond.GetComponent<Renderer>().sharedMaterial = AnimatedWaterMaterial(
+            var pondMaterial = AnimatedWaterMaterial(
                 new Color(0.5f, 0.75f, 0.95f, 0.55f), new Vector2(0.04f, 0.05f), 1.1f,
                 seed: 2f, fallingSheet: false);
+            pond.GetComponent<Renderer>().sharedMaterial = pondMaterial;
+            // Foam, outflow and rings start where the sheets land.
+            WaterFlowBaker.ApplyBasin(pondMaterial);
             CreateWaterfallMist(hub.transform, new Vector3(0f, 0.35f, -4.7f));
 
             // Spatialized waterfall sound, synthesized at runtime (no audio
@@ -1750,7 +1753,7 @@ namespace NSFGrant.EditorTools
             material.SetVector("_ScrollSpeed", new Vector4(scrollSpeed.x, scrollSpeed.y, 0f, 0f));
             material.SetFloat("_WaveSpeed", waveSpeed);
             // Distinct seeds keep the overlapping sheets from lining up
-            // into moire; the basin uses the still-pool mode (no streaks).
+            // into moire; the basin uses the pool mode (no streaks).
             material.SetFloat("_Seed", seed);
             material.SetFloat("_Streaks", fallingSheet ? 1f : 0f);
             material.SetTexture("_NoiseMap", WaterFlowBaker.NoiseTexture());

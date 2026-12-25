@@ -21,8 +21,8 @@ State as of the evening of 2026-06-12, on branch
         walk through walls,
   - [ ] SDG 13 shows the 2025 progress card + both UN photos with captions,
   - [ ] hub waterfall sheets fall, part around three ledges and turn
-        white below them (baked flow map, `WaterFlowBaker`), and the
-        basin ripples (`NSFGrant/AnimatedWater`); with `?cond=guided`, the docent
+        white below them, and the basin foams where they land and flows
+        outward (baked flow maps, `WaterFlowBaker`); with `?cond=guided`, the docent
         beacon pulses (`NSFGrant/EmissivePulse`) — both must animate in
         Play mode, not just the editor,
   - [ ] gradient skybox replaces the flat blue sky
