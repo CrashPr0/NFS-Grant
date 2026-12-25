@@ -299,6 +299,42 @@ namespace NSFGrant.EditorTools
         /// (flutter/subsurface weight). Normals point out of the crown, for
         /// tools; the shader derives its own from the crown ellipsoid.
         /// </summary>
+        // The planters' key light in their own frame. Must match TreeKeyDir()
+        // in NSFGrantTree.cginc.
+        private static readonly Vector3 KeyDirection = new Vector3(0.45f, 0.75f, -0.5f);
+        // Foliage depth (m) that lets about a third of the light through.
+        private const float LeafLightDepth = 0.16f;
+
+        /// <summary>
+        /// Share of the key light (0-1) left when it reaches a leaf card,
+        /// after soaking through the leaf clusters between the card and the
+        /// light. Each cluster counts as a flattened ball of foliage. Baked
+        /// into the mesh, so the shader gets real crown thickness for free.
+        /// </summary>
+        private static float LightThrough(List<Tip> tips, Vector3 point)
+        {
+            Vector3 dir = KeyDirection.normalized;
+            float foliage = 0f;
+            foreach (var tip in tips)
+            {
+                // Same squash and lift as the card placement in BuildLeaves.
+                Vector3 center = tip.Position + Vector3.up * (tip.Radius * 0.15f);
+                var inverse = new Vector3(1f / tip.Radius, 1f / (tip.Radius * 0.8f), 1f / tip.Radius);
+                Vector3 o = Vector3.Scale(point - center, inverse);
+                Vector3 d = Vector3.Scale(dir, inverse);
+                float a = Vector3.Dot(d, d);
+                float b = Vector3.Dot(o, d);
+                float disc = b * b - a * (Vector3.Dot(o, o) - 1f);
+                if (disc <= 0f)
+                {
+                    continue;
+                }
+                float root = Mathf.Sqrt(disc);
+                foliage += Mathf.Max(0f, (root - b) / a) - Mathf.Max(0f, (-root - b) / a);
+            }
+            return Mathf.Exp(-foliage / LeafLightDepth);
+        }
+
         private static Mesh BuildLeaves(Random rng, List<Tip> tips, Vector3 crown, Vector2 crownRadii)
         {
             var mb = new MeshBuilder();
@@ -322,11 +358,13 @@ namespace NSFGrant.EditorTools
                     var color = new Color(occlusion, (float)rng.NextDouble(), (float)rng.NextDouble(), outer);
                     Vector3 normal = fromCrown.sqrMagnitude > 1e-6f ? fromCrown.normalized : Vector3.up;
 
+                    float through = LightThrough(tips, center);
+
                     int index = mb.Count;
                     for (int c = 0; c < 4; c++)
                     {
                         var uv = new Vector2(c == 1 || c == 2 ? 1f : 0f, c >= 2 ? 1f : 0f);
-                        mb.Add(center, normal, color, uv, new Vector2(half, spin));
+                        mb.Add(center, normal, color, uv, new Vector3(half, spin, through));
                     }
                     mb.AddQuadUnchecked(index, index + 1, index + 2, index + 3);
                 }
@@ -636,12 +674,12 @@ namespace NSFGrant.EditorTools
             private readonly List<Vector3> _normals = new List<Vector3>();
             private readonly List<Color> _colors = new List<Color>();
             private readonly List<Vector2> _uvs = new List<Vector2>();
-            private readonly List<Vector2> _uvs2 = new List<Vector2>();
+            private readonly List<Vector3> _uvs2 = new List<Vector3>();
             private readonly List<int> _triangles = new List<int>();
 
             public int Count => _vertices.Count;
 
-            public void Add(Vector3 position, Vector3 normal, Color color, Vector2 uv, Vector2 uv2 = default)
+            public void Add(Vector3 position, Vector3 normal, Color color, Vector2 uv, Vector3 uv2 = default)
             {
                 _vertices.Add(position);
                 _normals.Add(normal);

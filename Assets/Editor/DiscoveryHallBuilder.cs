@@ -45,7 +45,7 @@ namespace NSFGrant.EditorTools
             ProceduralPlanter.Reset();
             ProceduralDocent.Reset();
             _contactShadows.Clear();
-            _contactShadowMaterial = null;
+            _contactShadowMaterials.Clear();
             System.Array.Clear(_hubPlaques, 0, _hubPlaques.Length);
 
             Scene scene = EditorSceneManager.NewScene(
@@ -565,6 +565,9 @@ namespace NSFGrant.EditorTools
                     CreateGlowBar(pilaster.transform, "Capital",
                         new Vector3(0f, 4.55f, 0f), new Vector3(0.34f, 0.08f, 0.34f),
                         Color.Lerp(new Color(1f, 0.93f, 0.78f), themeColor, 0.35f));
+                    // Same patch at every corner of every room.
+                    RequestBoxShadow(pilaster.transform, Vector3.zero,
+                        new Vector2(0.28f, 0.28f), spread: 0.26f);
                 }
             }
 
@@ -1685,7 +1688,14 @@ namespace NSFGrant.EditorTools
                     CreateWall(bench.transform, "Leg",
                         new Vector3(end, 0.19f, 0f), new Vector3(0.14f, 0.38f, 0.42f),
                         Color.Lerp(stone, Color.black, 0.3f));
+                    // Tight and dark where the leg meets the floor.
+                    RequestBoxShadow(bench.transform, new Vector3(end, 0f, 0f),
+                        new Vector2(0.14f, 0.42f), spread: 0.1f);
                 }
+                // Wide and soft under the raised seat; the penumbra starts
+                // inside the seat's outline, as it would under a skylight.
+                RequestBoxShadow(bench.transform, Vector3.zero,
+                    new Vector2(1.7f, 0.48f), spread: 0.24f, inset: 0.12f);
             }
 
             // Low info plinth between spawn and the center; the sign sits
@@ -1984,26 +1994,67 @@ namespace NSFGrant.EditorTools
         /// <summary>Layer only headset cameras draw (named in TagManager).</summary>
         private const int XROnlyVisualLayer = 29;
 
-        private static readonly List<(Transform anchor, float radius, bool xrOnly)> _contactShadows =
-            new List<(Transform, float, bool)>();
-        private static Material _contactShadowMaterial;
+        /// <summary>One queued patch. Sizes are meters in the anchor's own axes.</summary>
+        private struct ContactShadowRequest
+        {
+            public Transform Anchor;
+            public Vector3 Offset;   // patch center, anchor-local
+            public Vector2 Size;     // full quad width (x) and depth (z)
+            public Vector2 Core;     // box core / quad size; zero = ellipse
+            public bool XrOnly;
+        }
+
+        private static readonly List<ContactShadowRequest> _contactShadows =
+            new List<ContactShadowRequest>();
+        // One material per patch shape, so equal patches draw instanced.
+        private static readonly Dictionary<Vector2, Material> _contactShadowMaterials =
+            new Dictionary<Vector2, Material>();
 
         /// <summary>
-        /// Queue a soft contact shadow under <paramref name="anchor"/>, built
-        /// once the floors exist (<see cref="CreateContactShadows"/>).
-        /// <paramref name="xrOnly"/>: the object casts real shadows on the
-        /// desktop, so only headset cameras (which render without real-time
-        /// shadows) should draw the patch.
+        /// Queue a soft round contact shadow under <paramref name="anchor"/>,
+        /// built once the floors exist (<see cref="CreateContactShadows"/>).
+        /// <paramref name="xrOnly"/>: only headset cameras (which render
+        /// without real-time shadows) draw the patch. Leave it false for
+        /// anything in the hub or a room corner: the hub floor's shader
+        /// receives no shadows, and a room's ceiling already shades its whole
+        /// floor from the overhead light, so the desktop shows none there.
         /// </summary>
         private static void RequestContactShadow(Transform anchor, float radius, bool xrOnly)
         {
-            _contactShadows.Add((anchor, radius, xrOnly));
+            _contactShadows.Add(new ContactShadowRequest
+            {
+                Anchor = anchor,
+                Size = Vector2.one * (radius * 2f),
+                XrOnly = xrOnly
+            });
+        }
+
+        /// <summary>
+        /// Queue a soft rectangular contact shadow, on both platforms, for an
+        /// object whose floor outline is <paramref name="footprint"/> (x, z).
+        /// It fades out <paramref name="spread"/> meters beyond the outline,
+        /// starting <paramref name="inset"/> meters inside it (0 for objects
+        /// that touch the floor, more for raised ones).
+        /// </summary>
+        private static void RequestBoxShadow(Transform anchor, Vector3 offset,
+            Vector2 footprint, float spread, float inset = 0f)
+        {
+            Vector2 size = footprint + Vector2.one * (spread * 2f);
+            Vector2 core = footprint - Vector2.one * (inset * 2f);
+            _contactShadows.Add(new ContactShadowRequest
+            {
+                Anchor = anchor,
+                Offset = offset,
+                Size = size,
+                Core = new Vector2(Mathf.Max(core.x, 0f) / size.x, Mathf.Max(core.y, 0f) / size.y)
+            });
         }
 
         /// <summary>
         /// One NSFGrant/ContactShadow quad per request, laid on the highest
-        /// floor surface under its object and parented to it (so it follows
-        /// counterbalancing). Colliderless; no shadow casting of its own.
+        /// floor surface it overlaps and parented to its object (so it
+        /// follows counterbalancing). Colliderless; no shadow casting of its
+        /// own.
         /// </summary>
         private static void CreateContactShadows()
         {
@@ -2013,33 +2064,36 @@ namespace NSFGrant.EditorTools
                 Debug.LogWarning("[DiscoveryHallBuilder] NSFGrant/ContactShadow not found; no contact shadows.");
                 return;
             }
-            _contactShadowMaterial = new Material(shader) { name = "ContactShadow", enableInstancing = true };
 
             // Floors are flat renderers, and the visible ones (hub floor,
             // room platforms, carpet runners) are colliderless tints a few
             // cm above the floor collider - so measure renderers, not
             // physics, or the patch ends up hidden under the tint.
-            var floors = new List<Bounds>();
+            var floors = new List<MeshFilter>();
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 Bounds b = r.bounds;
-                if (b.size.y < 0.08f && Mathf.Max(b.size.x, b.size.z) > 1f)
+                var filter = r.GetComponent<MeshFilter>();
+                if (filter != null && filter.sharedMesh != null &&
+                    b.size.y < 0.08f && Mathf.Max(b.size.x, b.size.z) > 1f)
                 {
-                    floors.Add(b);
+                    floors.Add(filter);
                 }
             }
 
-            foreach (var (anchor, radius, xrOnly) in _contactShadows)
+            foreach (var request in _contactShadows)
             {
-                Vector3 p = anchor.position;
+                Transform anchor = request.Anchor;
+                Vector3 p = anchor.TransformPoint(request.Offset);
                 float floorY = p.y;
                 bool found = false;
-                foreach (var b in floors)
+                foreach (var floor in floors)
                 {
-                    if (p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z &&
-                        b.max.y <= p.y + 0.1f && (!found || b.max.y > floorY))
+                    float top = floor.GetComponent<MeshRenderer>().bounds.max.y;
+                    if (top <= p.y + 0.1f && (!found || top > floorY) &&
+                        PatchOverlapsFloor(request, floor))
                     {
-                        floorY = b.max.y;
+                        floorY = top;
                         found = true;
                     }
                 }
@@ -2047,20 +2101,59 @@ namespace NSFGrant.EditorTools
                 var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 quad.name = "ContactShadow";
                 Object.DestroyImmediate(quad.GetComponent<Collider>());
+                // Lying flat, turned with its object: quad x/y = anchor x/z.
                 quad.transform.SetPositionAndRotation(
-                    new Vector3(anchor.position.x, floorY + 0.004f, anchor.position.z),
-                    Quaternion.Euler(90f, 0f, 0f));
-                quad.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+                    new Vector3(p.x, floorY + 0.004f, p.z),
+                    anchor.rotation * Quaternion.Euler(90f, 0f, 0f));
+                quad.transform.localScale = new Vector3(request.Size.x, request.Size.y, 1f);
                 quad.transform.SetParent(anchor, true);
                 var renderer = quad.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = _contactShadowMaterial;
+                renderer.sharedMaterial = ContactShadowMaterial(shader, request.Core);
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                if (xrOnly)
+                if (request.XrOnly)
                 {
                     quad.layer = XROnlyVisualLayer;
                 }
             }
+        }
+
+        private static Material ContactShadowMaterial(Shader shader, Vector2 core)
+        {
+            if (!_contactShadowMaterials.TryGetValue(core, out Material material))
+            {
+                material = new Material(shader) { name = "ContactShadow", enableInstancing = true };
+                material.SetVector("_Core", core);
+                _contactShadowMaterials.Add(core, material);
+            }
+            return material;
+        }
+
+        /// <summary>
+        /// Whether any of the patch lies over the floor piece, tested on a
+        /// 5x5 grid in the floor's own space. World bounds are not enough:
+        /// the room platforms are ellipses, so their bounds also cover the
+        /// room corners, and a pilaster's patch would hang above the lower
+        /// hall floor it actually stands on.
+        /// </summary>
+        private static bool PatchOverlapsFloor(ContactShadowRequest request, MeshFilter floor)
+        {
+            Bounds mesh = floor.sharedMesh.bounds;
+            bool round = floor.sharedMesh.name.StartsWith("Cylinder");
+            for (int i = 0; i < 25; i++)
+            {
+                var sample = new Vector3((i % 5 / 4f - 0.5f) * request.Size.x, 0f,
+                                         (i / 5 / 4f - 0.5f) * request.Size.y);
+                Vector3 local = floor.transform.InverseTransformPoint(
+                    request.Anchor.TransformPoint(request.Offset + sample)) - mesh.center;
+                float x = local.x / mesh.extents.x;
+                float z = local.z / mesh.extents.z;
+                if (round ? x * x + z * z <= 1f : Mathf.Abs(x) <= 1f && Mathf.Abs(z) <= 1f)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -2086,7 +2179,7 @@ namespace NSFGrant.EditorTools
                 column.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
                 column.transform.localPosition =
                     Quaternion.Euler(0f, angle, 0f) * (Vector3.forward * cornerRadius);
-                RequestContactShadow(column.transform, 0.55f, xrOnly: true);
+                RequestContactShadow(column.transform, 0.55f, xrOnly: false);
 
                 CreateVisualPrimitive(column.transform, PrimitiveType.Cylinder, "Base",
                     new Vector3(0f, 0.05f, 0f), new Vector3(0.56f, 0.05f, 0.56f),
