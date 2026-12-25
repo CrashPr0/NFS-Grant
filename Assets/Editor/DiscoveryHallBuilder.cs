@@ -44,6 +44,8 @@ namespace NSFGrant.EditorTools
             _terrazzoTexture = null;
             ProceduralPlanter.Reset();
             ProceduralDocent.Reset();
+            SurfaceWear.Reset();
+            WaterTextures.Reset();
             _contactShadows.Clear();
             _contactShadowMaterials.Clear();
             System.Array.Clear(_hubPlaques, 0, _hubPlaques.Length);
@@ -538,13 +540,13 @@ namespace NSFGrant.EditorTools
             var stone = new Color(0.34f, 0.35f, 0.39f);
 
             // Baseboards + crown trim, inset just in front of the wall faces.
-            CreateWall(root, "Baseboard_Back",
+            CreateWornWall(root, "Baseboard_Back",
                 new Vector3(0f, 0.2f, -1.1f), new Vector3(12.6f, 0.4f, 0.1f), trimDark);
             CreateWall(root, "Crown_Back",
                 new Vector3(0f, 4.78f, -1.1f), new Vector3(12.6f, 0.16f, 0.1f), trimDark);
             foreach (float x in new[] { -6.2f, 6.2f })
             {
-                CreateWall(root, x < 0f ? "Baseboard_L" : "Baseboard_R",
+                CreateWornWall(root, x < 0f ? "Baseboard_L" : "Baseboard_R",
                     new Vector3(x, 0.2f, 2.4f), new Vector3(0.1f, 0.4f, 7.5f), trimDark);
                 CreateWall(root, x < 0f ? "Crown_L" : "Crown_R",
                     new Vector3(x, 4.78f, 2.4f), new Vector3(0.1f, 0.16f, 7.5f), trimDark);
@@ -651,13 +653,13 @@ namespace NSFGrant.EditorTools
             // built portal rather than a hole cut in a panel.
             foreach (float side in new[] { -1f, 1f })
             {
-                CreateWall(pivot, "PortalJamb",
+                CreateWornWall(pivot, "PortalJamb",
                     new Vector3(side * (halfW + jambW / 2f), DoorHeight / 2f, 0f),
                     new Vector3(jambW, DoorHeight, depth), PortalStone);
-                CreateVisualCube(pivot, "PortalPlinth",
+                Color plinthColor = Color.Lerp(PortalStone, Color.black, 0.35f);
+                SurfaceWear.Apply(CreateVisualCube(pivot, "PortalPlinth",
                     new Vector3(side * (halfW + jambW / 2f), 0.15f, 0f),
-                    new Vector3(jambW + 0.08f, 0.3f, depth + 0.06f),
-                    Color.Lerp(PortalStone, Color.black, 0.35f));
+                    new Vector3(jambW + 0.08f, 0.3f, depth + 0.06f), plinthColor), plinthColor);
                 // Warm light set into the inner face of each jamb: the same
                 // wayfinding cue as the old outline trim, but soft.
                 CreateGlowBar(pivot, "PortalReveal",
@@ -735,6 +737,18 @@ namespace NSFGrant.EditorTools
             // primitive" look. It multiplies under the wall color, so each
             // wall keeps its authored tint.
             ApplySurfaceTexture(go, PlasterTexture(), new Vector2(3f, 1.5f));
+            return go;
+        }
+
+        /// <summary>
+        /// <see cref="CreateWall"/> with beveled, worn edges - for the stone
+        /// people walk against and sit on (see <see cref="SurfaceWear"/>).
+        /// </summary>
+        private static GameObject CreateWornWall(Transform parent, string name,
+            Vector3 localPos, Vector3 localScale, Color color)
+        {
+            var go = CreateWall(parent, name, localPos, localScale, color);
+            SurfaceWear.Apply(go, color);
             return go;
         }
 
@@ -1611,7 +1625,7 @@ namespace NSFGrant.EditorTools
                         new Vector3(0f, 2.2f, 0f), new Vector3(wallWidth, 4.4f, 0.2f), hubWallColor);
                     // Wainscoting baseboard - a small architectural detail
                     // that reads as "designed" rather than blank gray panels.
-                    CreateWall(holder.transform, "Baseboard",
+                    CreateWornWall(holder.transform, "Baseboard",
                         new Vector3(0f, 0.22f, 0.02f), new Vector3(wallWidth + 0.05f, 0.45f, 0.24f),
                         Color.Lerp(hubWallColor, Color.black, 0.5f));
                 }
@@ -1657,10 +1671,15 @@ namespace NSFGrant.EditorTools
             CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinRim",
                 new Vector3(0f, 0.18f, -4.7f), new Vector3(3.4f, 0.18f, 2.4f), stone);
             var pond = CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinWater",
-                new Vector3(0f, 0.35f, -4.7f), new Vector3(3.1f, 0.03f, 2.1f), Color.white);
+                new Vector3(0f, 0.35f, -4.7f),
+                new Vector3(WaterTextures.PoolWidth, 0.03f, WaterTextures.PoolDepth), Color.white);
             pond.GetComponent<Renderer>().sharedMaterial = AnimatedWaterMaterial(
                 new Color(0.5f, 0.75f, 0.95f, 0.55f), new Vector2(0.04f, 0.05f), 1.1f,
                 seed: 2f, fallingSheet: false);
+            // Where the pool's flow map lies in the world: the water disc's
+            // own footprint. The hub sits at the origin and never moves.
+            pond.GetComponent<Renderer>().sharedMaterial.SetVector("_PoolRect",
+                new Vector4(0f, -4.7f, WaterTextures.PoolWidth, WaterTextures.PoolDepth));
             CreateWaterfallMist(hub.transform, new Vector3(0f, 0.35f, -4.7f));
 
             // Spatialized waterfall sound, synthesized at runtime (no audio
@@ -1681,12 +1700,12 @@ namespace NSFGrant.EditorTools
                 bench.transform.SetParent(hub.transform, false);
                 bench.transform.localPosition = new Vector3(side * 3.1f, 0f, -3.1f);
                 bench.transform.localRotation = Quaternion.Euler(0f, side * 35f, 0f);
-                CreateWall(bench.transform, "Seat",
+                CreateWornWall(bench.transform, "Seat",
                     new Vector3(0f, 0.42f, 0f), new Vector3(1.7f, 0.1f, 0.48f),
                     Color.Lerp(stone, Color.white, 0.15f));
                 foreach (float end in new[] { -0.7f, 0.7f })
                 {
-                    CreateWall(bench.transform, "Leg",
+                    CreateWornWall(bench.transform, "Leg",
                         new Vector3(end, 0.19f, 0f), new Vector3(0.14f, 0.38f, 0.42f),
                         Color.Lerp(stone, Color.black, 0.3f));
                     // Tight and dark where the leg meets the floor.
@@ -1761,6 +1780,8 @@ namespace NSFGrant.EditorTools
             // into moire; the basin uses the still-pool mode (no streaks).
             material.SetFloat("_Seed", seed);
             material.SetFloat("_Streaks", fallingSheet ? 1f : 0f);
+            material.SetTexture("_NoiseTex", WaterTextures.Noise());
+            material.SetTexture("_FlowMap", fallingSheet ? WaterTextures.SheetFlow() : WaterTextures.PoolFlow());
             return material;
         }
 
@@ -2476,11 +2497,30 @@ namespace NSFGrant.EditorTools
         }
 
         /// <summary>Deterministic per-coordinate hash in [0, 1] (same mixing as the sky dither).</summary>
-        private static float Hash01(int x, int y, int seed)
+        internal static float Hash01(int x, int y, int seed)
         {
             uint h = (uint)(x * 374761393 + y * 668265263 + seed * 2246822519);
             h = (h ^ (h >> 13)) * 1274126177u;
             return ((h >> 8) & 0xFFFF) / 65535f;
+        }
+
+        /// <summary>
+        /// Smooth value noise in [0, 1] at (x, y) in cells, repeating every
+        /// periodX by periodY cells. For x, y >= 0.
+        /// </summary>
+        internal static float PeriodicNoise(float x, float y, int periodX, int periodY, int seed)
+        {
+            int x0 = Mathf.FloorToInt(x);
+            int y0 = Mathf.FloorToInt(y);
+            float tx = Mathf.SmoothStep(0f, 1f, x - x0);
+            float ty = Mathf.SmoothStep(0f, 1f, y - y0);
+            int x1 = (x0 + 1) % periodX;
+            int y1 = (y0 + 1) % periodY;
+            x0 %= periodX;
+            y0 %= periodY;
+            return Mathf.Lerp(
+                Mathf.Lerp(Hash01(x0, y0, seed), Hash01(x1, y0, seed), tx),
+                Mathf.Lerp(Hash01(x0, y1, seed), Hash01(x1, y1, seed), tx), ty);
         }
 
         /// <summary>
