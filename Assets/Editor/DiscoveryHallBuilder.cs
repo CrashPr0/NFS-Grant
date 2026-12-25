@@ -1637,8 +1637,9 @@ namespace NSFGrant.EditorTools
 
             // Stylized waterfall against the solid south wall — the hub's
             // namesake centerpiece. The two sheets scroll downward (the
-            // inner one faster) and the basin ripples slowly, all on the GPU
-            // via NSFGrant/AnimatedWater.
+            // inner one faster), bent by one shared baked flow map so they
+            // part around the same ledges (WaterFlowBaker), and the basin
+            // ripples slowly, all on the GPU via NSFGrant/AnimatedWater.
             var stone = new Color(0.36f, 0.38f, 0.42f);
             CreateWall(hub.transform, "WaterfallMonolith",
                 new Vector3(0f, 2f, -5.55f), new Vector3(2.4f, 4f, 0.5f), stone);
@@ -1647,7 +1648,8 @@ namespace NSFGrant.EditorTools
                 new Color(0.5f, 0.75f, 0.95f, 0.45f), new Vector2(0f, -0.55f), 2.2f, seed: 0f);
             CreateWaterQuad(hub.transform, "WaterSheetInner",
                 new Vector3(0f, 1.9f, -5.24f), new Vector2(1.5f, 3.3f),
-                new Color(0.65f, 0.85f, 1f, 0.3f), new Vector2(0f, -0.95f), 3.1f, seed: 1f);
+                new Color(0.65f, 0.85f, 1f, 0.3f), new Vector2(0f, -0.95f), 3.1f, seed: 1f,
+                flowOffset: new Vector2(0.2f, 0.05f), topSoftness: 0.25f);
             // Rim top is at y = 0.36 (cylinder height 2 * 0.18); the water
             // disc below must sit above that or the solid rim hides it.
             CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinRim",
@@ -1714,7 +1716,7 @@ namespace NSFGrant.EditorTools
         /// <summary>Animated translucent water sheet facing the hub center (+Z).</summary>
         private static void CreateWaterQuad(Transform parent, string name,
             Vector3 localPos, Vector2 size, Color color, Vector2 scrollSpeed, float waveSpeed,
-            float seed)
+            float seed, Vector2 flowOffset = default, float topSoftness = 0f)
         {
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = name;
@@ -1723,8 +1725,9 @@ namespace NSFGrant.EditorTools
             quad.transform.localPosition = localPos;
             quad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             quad.transform.localScale = new Vector3(size.x, size.y, 1f);
-            quad.GetComponent<Renderer>().sharedMaterial =
-                AnimatedWaterMaterial(color, scrollSpeed, waveSpeed, seed);
+            var material = AnimatedWaterMaterial(color, scrollSpeed, waveSpeed, seed);
+            quad.GetComponent<Renderer>().sharedMaterial = material;
+            WaterFlowBaker.Apply(material, size, flowOffset, topSoftness);
         }
 
         /// <summary>
@@ -1750,6 +1753,7 @@ namespace NSFGrant.EditorTools
             // into moire; the basin uses the still-pool mode (no streaks).
             material.SetFloat("_Seed", seed);
             material.SetFloat("_Streaks", fallingSheet ? 1f : 0f);
+            material.SetTexture("_NoiseMap", WaterFlowBaker.NoiseTexture());
             return material;
         }
 

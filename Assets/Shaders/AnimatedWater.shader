@@ -5,9 +5,13 @@
 // NSFGrant/TextOccluded and NSFGrant/UnlitTransparentColor.
 //
 // Two modes (uniform branch, so only one path runs per material):
-//   _Streaks = 1  falling sheet: vertically stretched, two-layer tiling
-//                 value noise scrolling along _ScrollSpeed, white water at
-//                 the lip and impact zone, ragged soft side edges.
+//   _Streaks = 1  falling sheet: two layers of baked streaks scrolling
+//                 along _ScrollSpeed and bent by a baked flow map, so the
+//                 water parts around ledges and breaks up as it falls;
+//                 white water at the lip, ledges and impact zone, ragged
+//                 soft side edges. Both textures come from WaterFlowBaker.
+//                 Five small texture reads replace the eight hashes per
+//                 pixel the straight-falling version computed.
 //   _Streaks = 0  still pool: slow two-layer shimmer, view-angle (Fresnel)
 //                 sheen and small sparkles.
 //
@@ -34,7 +38,11 @@ Shader "NSFGrant/AnimatedWater"
         _FoamStrength ("Foam Strength", Range(0, 1)) = 0.35
         _Streaks ("Falling Sheet (1) / Still Pool (0)", Range(0, 1)) = 1
         _EdgeSoftness ("Sheet Side Edge Softness", Range(0.01, 0.5)) = 0.14
+        _TopSoftness ("Sheet Top Edge Softness", Range(0, 0.5)) = 0
         _Seed ("Pattern Seed", Float) = 0
+        [NoScaleOffset] _NoiseMap ("Streak Noise (R broad, G fine)", 2D) = "linearGrey" {}
+        _FlowMap ("Flow (RG) White Water (B)", 2D) = "linearGrey" {}
+        _FlowStrength ("Flow Strength (UV/s at full deflection)", Range(0, 1)) = 0.3
     }
     SubShader
     {
@@ -59,7 +67,12 @@ Shader "NSFGrant/AnimatedWater"
             float _FoamStrength;
             float _Streaks;
             float _EdgeSoftness;
+            float _TopSoftness;
             float _Seed;
+            sampler2D _NoiseMap;
+            sampler2D _FlowMap;
+            float4 _FlowMap_ST;
+            float _FlowStrength;
 
             // Lattice period of the tiling noise (cells). Scroll offsets are
             // wrapped by this, which is seamless because the noise tiles.
@@ -131,33 +144,56 @@ Shader "NSFGrant/AnimatedWater"
                 return o - Period * floor(o / Period);
             }
 
+            // Cells of the broadest octave across one repeat of _NoiseMap.
+            static const float NoiseCells = 16.0;
+
+            // WaterFlowBaker.EncodeSigned: byte 128 is exactly zero.
+            float2 DecodeFlow(float2 rg)
+            {
+                return (rg * 255.0 - 128.0) / 127.0;
+            }
+
             fixed4 FallingSheet(v2f i, float t)
             {
                 float2 uv = i.uv;
-                // Streaks: narrow across, long down the fall.
-                float2 cellScale = float2(_WaveScale * 1.6, _WaveScale * 0.35);
+                float3 flow = tex2D(_FlowMap, uv * _FlowMap_ST.xy + _FlowMap_ST.zw).rgb;
+                float2 bend = DecodeFlow(flow.rg) * _FlowStrength;
 
-                // Gentle sideways wobble so streaks don't read as rails.
-                float wobble = 0.35 * sin(uv.y * 5.0 + t * _WaveSpeed * 0.5);
+                // The steady fall is a plain scroll; only the departure from
+                // it is carried by the flow map. Two copies of the pattern,
+                // half a cycle apart, each drift along the flow and reset
+                // while the other one is showing, so it never smears. Both
+                // read the same pattern: the drift is small, so they stay
+                // alike and the contrast doesn't pulse with the cycle.
+                float rate = _WaveSpeed * 0.32;
+                float cycle = t * rate + _Seed * 0.37;
+                float phaseA = frac(cycle);
+                float phaseB = frac(cycle + 0.5);
+                float blend = abs(2.0 * phaseA - 1.0);
+                float2 uvA = uv - bend * ((phaseA - 0.5) / rate);
+                float2 uvB = uv - bend * ((phaseB - 0.5) / rate);
 
-                float2 p1 = uv * cellScale + float2(wobble, 0);
-                p1 -= ScrollOffset(_ScrollSpeed.xy * cellScale, t);
-                float n1 = TileNoise(p1);
-
-                // Finer, faster layer on top: turbulence + depth.
-                float2 cellScale2 = cellScale * float2(2.1, 1.7);
-                float2 p2 = uv * cellScale2 + float2(-wobble * 1.5, 0) + 7.3;
-                p2 -= ScrollOffset(_ScrollSpeed.xy * 1.6 * cellScale2, t);
-                float n2 = TileNoise(p2);
+                // Streaks: narrow across, long down the fall. The finer
+                // layer falls faster: turbulence + depth. Scroll offsets
+                // wrap at the texture's own repeat (see Precision above).
+                float2 scale1 = float2(_WaveScale * 1.6, _WaveScale * 0.35) / NoiseCells;
+                float2 scale2 = scale1 * float2(2.1, 1.7);
+                float2 shift1 = _Seed * float2(0.37, 0.61) - frac(_ScrollSpeed.xy * scale1 * t);
+                float2 shift2 = _Seed * float2(0.53, 0.29) - frac(_ScrollSpeed.xy * 1.6 * scale2 * t);
+                float n1 = lerp(tex2D(_NoiseMap, uvA * scale1 + shift1).r,
+                                tex2D(_NoiseMap, uvB * scale1 + shift1).r, blend);
+                float n2 = lerp(tex2D(_NoiseMap, uvA * scale2 + shift2).g,
+                                tex2D(_NoiseMap, uvB * scale2 + shift2).g, blend);
 
                 float streak = saturate(n1 * 0.65 + n2 * 0.45 - 0.05);
 
                 // White water: crest highlights, the lip at the top of the
-                // fall, and churning froth where it hits the basin.
+                // fall, the ledges, and churning froth where it hits the
+                // basin.
                 float crest = smoothstep(0.62, 0.9, streak);
                 float lip = 1.0 - smoothstep(0.0, 0.07, 1.0 - uv.y);
                 float impact = 1.0 - smoothstep(0.0, 0.18, uv.y);
-                float froth = (lip * 0.7 + impact) * (0.45 + 0.55 * n2);
+                float froth = (lip * 0.7 + impact + flow.b) * (0.45 + 0.55 * n2);
                 float foam = saturate(crest * _FoamStrength + froth * _FoamStrength * 1.6);
 
                 fixed3 body = _Color.rgb * lerp(0.8, 1.2, streak);
@@ -169,6 +205,9 @@ Shader "NSFGrant/AnimatedWater"
                 // Ragged, soft side edges instead of a hard quad outline.
                 float edge = min(uv.x, 1.0 - uv.x) + (n1 - 0.5) * 0.07;
                 alpha *= smoothstep(0.0, _EdgeSoftness, edge);
+                // Optional: an inner layer that starts partway down fades
+                // in along its streaks instead of showing a straight cut.
+                alpha *= saturate((1.0 - uv.y) * (0.5 + n1) / max(_TopSoftness, 0.001));
                 return fixed4(rgb, saturate(alpha));
             }
 
