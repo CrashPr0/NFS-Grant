@@ -257,6 +257,14 @@ today, with prefab visuals instead of primitives.
 > platforms (the 6 under the hub columns were headset-only before), no
 > textures, no shadow maps, instanced per shape. Pilaster patches are
 > identical at every corner of every room and clear of the exhibit panels.
+>
+> **Status (2026-12-25, leaf translucency; not yet seen in Unity):** the
+> planters' subsurface term only fired when looking toward their key light
+> through the crown, which never happens from the visitors' side.
+> `ProceduralPlanter` now bakes how much key light reaches each leaf card
+> through the foliage in front of it, and `NSFGrant/StylizedLeaves` adds it
+> as a soft green glow on the shaded side (`_SSSSoak`). No extra texture,
+> pass or light. One shared mesh and material, so every planter matches.
 
 - **URP migration:** convert materials, set Quest-appropriate URP asset
   (single-pass instanced, MSAA 4×, fixed-foveated rendering, baked GI +

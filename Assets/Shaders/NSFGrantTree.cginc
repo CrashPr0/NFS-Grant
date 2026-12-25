@@ -51,6 +51,8 @@ float3 TreeWind(float3 worldPos, float3 origin)
 // not in world space: every planter is placed the same way relative to
 // its doorway, so every doorway's trees look identical (no room gets
 // better-lit greenery). Pipeline-independent like NSFGrant/HandShaded.
+// ProceduralPlanter.KeyDirection bakes leaf light with the same vector;
+// change both together.
 float3 TreeKeyDir()
 {
     return normalize(mul((float3x3)unity_ObjectToWorld, float3(0.45, 0.75, -0.5)));
