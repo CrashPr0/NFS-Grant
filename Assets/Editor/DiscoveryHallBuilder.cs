@@ -42,11 +42,14 @@ namespace NSFGrant.EditorTools
             // editor session re-bakes instead of pointing at dead assets.
             _plasterTexture = null;
             _terrazzoTexture = null;
+            WaterFlowBaker.Reset();
             ProceduralPlanter.Reset();
             ProceduralDocent.Reset();
+            SurfaceWear.Reset();
             _contactShadows.Clear();
-            _contactShadowMaterial = null;
+            _contactShadowMaterials.Clear();
             System.Array.Clear(_hubPlaques, 0, _hubPlaques.Length);
+            CornerOcclusion.Reset();
 
             Scene scene = EditorSceneManager.NewScene(
                 NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -497,6 +500,10 @@ namespace NSFGrant.EditorTools
                 customBody: zone => BuildActionPanel(zone.transform, themeColor));
             action.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
 
+            // Baked corner shading, last: it is measured off the walls and
+            // the exhibit slots above. One mesh shared by all three rooms.
+            CornerOcclusion.AddToRoom(root.transform, content.StationId);
+
             return station;
         }
 
@@ -538,13 +545,13 @@ namespace NSFGrant.EditorTools
             var stone = new Color(0.34f, 0.35f, 0.39f);
 
             // Baseboards + crown trim, inset just in front of the wall faces.
-            CreateWall(root, "Baseboard_Back",
+            CreateWornWall(root, "Baseboard_Back",
                 new Vector3(0f, 0.2f, -1.1f), new Vector3(12.6f, 0.4f, 0.1f), trimDark);
             CreateWall(root, "Crown_Back",
                 new Vector3(0f, 4.78f, -1.1f), new Vector3(12.6f, 0.16f, 0.1f), trimDark);
             foreach (float x in new[] { -6.2f, 6.2f })
             {
-                CreateWall(root, x < 0f ? "Baseboard_L" : "Baseboard_R",
+                CreateWornWall(root, x < 0f ? "Baseboard_L" : "Baseboard_R",
                     new Vector3(x, 0.2f, 2.4f), new Vector3(0.1f, 0.4f, 7.5f), trimDark);
                 CreateWall(root, x < 0f ? "Crown_L" : "Crown_R",
                     new Vector3(x, 4.78f, 2.4f), new Vector3(0.1f, 0.16f, 7.5f), trimDark);
@@ -565,6 +572,9 @@ namespace NSFGrant.EditorTools
                     CreateGlowBar(pilaster.transform, "Capital",
                         new Vector3(0f, 4.55f, 0f), new Vector3(0.34f, 0.08f, 0.34f),
                         Color.Lerp(new Color(1f, 0.93f, 0.78f), themeColor, 0.35f));
+                    // Same patch at every corner of every room.
+                    RequestBoxShadow(pilaster.transform, Vector3.zero,
+                        new Vector2(0.28f, 0.28f), spread: 0.26f);
                 }
             }
 
@@ -648,13 +658,13 @@ namespace NSFGrant.EditorTools
             // built portal rather than a hole cut in a panel.
             foreach (float side in new[] { -1f, 1f })
             {
-                CreateWall(pivot, "PortalJamb",
+                CreateWornWall(pivot, "PortalJamb",
                     new Vector3(side * (halfW + jambW / 2f), DoorHeight / 2f, 0f),
                     new Vector3(jambW, DoorHeight, depth), PortalStone);
-                CreateVisualCube(pivot, "PortalPlinth",
+                Color plinthColor = Color.Lerp(PortalStone, Color.black, 0.35f);
+                SurfaceWear.Apply(CreateVisualCube(pivot, "PortalPlinth",
                     new Vector3(side * (halfW + jambW / 2f), 0.15f, 0f),
-                    new Vector3(jambW + 0.08f, 0.3f, depth + 0.06f),
-                    Color.Lerp(PortalStone, Color.black, 0.35f));
+                    new Vector3(jambW + 0.08f, 0.3f, depth + 0.06f), plinthColor), plinthColor);
                 // Warm light set into the inner face of each jamb: the same
                 // wayfinding cue as the old outline trim, but soft.
                 CreateGlowBar(pivot, "PortalReveal",
@@ -732,6 +742,18 @@ namespace NSFGrant.EditorTools
             // primitive" look. It multiplies under the wall color, so each
             // wall keeps its authored tint.
             ApplySurfaceTexture(go, PlasterTexture(), new Vector2(3f, 1.5f));
+            return go;
+        }
+
+        /// <summary>
+        /// <see cref="CreateWall"/> with beveled, worn edges - for the stone
+        /// people walk against and sit on (see <see cref="SurfaceWear"/>).
+        /// </summary>
+        private static GameObject CreateWornWall(Transform parent, string name,
+            Vector3 localPos, Vector3 localScale, Color color)
+        {
+            var go = CreateWall(parent, name, localPos, localScale, color);
+            SurfaceWear.Apply(go, color);
             return go;
         }
 
@@ -1608,7 +1630,7 @@ namespace NSFGrant.EditorTools
                         new Vector3(0f, 2.2f, 0f), new Vector3(wallWidth, 4.4f, 0.2f), hubWallColor);
                     // Wainscoting baseboard - a small architectural detail
                     // that reads as "designed" rather than blank gray panels.
-                    CreateWall(holder.transform, "Baseboard",
+                    CreateWornWall(holder.transform, "Baseboard",
                         new Vector3(0f, 0.22f, 0.02f), new Vector3(wallWidth + 0.05f, 0.45f, 0.24f),
                         Color.Lerp(hubWallColor, Color.black, 0.5f));
                 }
@@ -1629,6 +1651,7 @@ namespace NSFGrant.EditorTools
             // strong parallax/depth cue in the headset, where the bare
             // walls otherwise read as a flat backdrop.
             CreateColonnade(hub.transform);
+            CreateHubGroundShadows(hub.transform);
 
             // Cool accent light picking out the waterfall (realtime
             // placeholder; bake before Quest trials).
@@ -1637,8 +1660,10 @@ namespace NSFGrant.EditorTools
 
             // Stylized waterfall against the solid south wall — the hub's
             // namesake centerpiece. The two sheets scroll downward (the
-            // inner one faster) and the basin ripples slowly, all on the GPU
-            // via NSFGrant/AnimatedWater.
+            // inner one faster), bent by one shared baked flow map so they
+            // part around the same ledges and gather into strands
+            // (WaterFlowBaker), and the basin flows outward from where they
+            // land, all on the GPU via NSFGrant/AnimatedWater.
             var stone = new Color(0.36f, 0.38f, 0.42f);
             CreateWall(hub.transform, "WaterfallMonolith",
                 new Vector3(0f, 2f, -5.55f), new Vector3(2.4f, 4f, 0.5f), stone);
@@ -1647,16 +1672,22 @@ namespace NSFGrant.EditorTools
                 new Color(0.5f, 0.75f, 0.95f, 0.45f), new Vector2(0f, -0.55f), 2.2f, seed: 0f);
             CreateWaterQuad(hub.transform, "WaterSheetInner",
                 new Vector3(0f, 1.9f, -5.24f), new Vector2(1.5f, 3.3f),
-                new Color(0.65f, 0.85f, 1f, 0.3f), new Vector2(0f, -0.95f), 3.1f, seed: 1f);
+                new Color(0.65f, 0.85f, 1f, 0.3f), new Vector2(0f, -0.95f), 3.1f, seed: 1f,
+                flowOffset: new Vector2(0.2f, 0.05f), topSoftness: 0.25f);
             // Rim top is at y = 0.36 (cylinder height 2 * 0.18); the water
             // disc below must sit above that or the solid rim hides it.
             CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinRim",
                 new Vector3(0f, 0.18f, -4.7f), new Vector3(3.4f, 0.18f, 2.4f), stone);
             var pond = CreateVisualPrimitive(hub.transform, PrimitiveType.Cylinder, "BasinWater",
-                new Vector3(0f, 0.35f, -4.7f), new Vector3(3.1f, 0.03f, 2.1f), Color.white);
-            pond.GetComponent<Renderer>().sharedMaterial = AnimatedWaterMaterial(
+                new Vector3(0f, 0.35f, -4.7f),
+                new Vector3(WaterFlowBaker.BasinSize.x, 0.03f, WaterFlowBaker.BasinSize.y),
+                Color.white);
+            var pondMaterial = AnimatedWaterMaterial(
                 new Color(0.5f, 0.75f, 0.95f, 0.55f), new Vector2(0.04f, 0.05f), 1.1f,
                 seed: 2f, fallingSheet: false);
+            pond.GetComponent<Renderer>().sharedMaterial = pondMaterial;
+            // Foam, outflow and rings start where the sheets land.
+            WaterFlowBaker.ApplyBasin(pondMaterial);
             CreateWaterfallMist(hub.transform, new Vector3(0f, 0.35f, -4.7f));
 
             // Spatialized waterfall sound, synthesized at runtime (no audio
@@ -1677,15 +1708,22 @@ namespace NSFGrant.EditorTools
                 bench.transform.SetParent(hub.transform, false);
                 bench.transform.localPosition = new Vector3(side * 3.1f, 0f, -3.1f);
                 bench.transform.localRotation = Quaternion.Euler(0f, side * 35f, 0f);
-                CreateWall(bench.transform, "Seat",
+                CreateWornWall(bench.transform, "Seat",
                     new Vector3(0f, 0.42f, 0f), new Vector3(1.7f, 0.1f, 0.48f),
                     Color.Lerp(stone, Color.white, 0.15f));
                 foreach (float end in new[] { -0.7f, 0.7f })
                 {
-                    CreateWall(bench.transform, "Leg",
+                    CreateWornWall(bench.transform, "Leg",
                         new Vector3(end, 0.19f, 0f), new Vector3(0.14f, 0.38f, 0.42f),
                         Color.Lerp(stone, Color.black, 0.3f));
+                    // Tight and dark where the leg meets the floor.
+                    RequestBoxShadow(bench.transform, new Vector3(end, 0f, 0f),
+                        new Vector2(0.14f, 0.42f), spread: 0.1f);
                 }
+                // Wide and soft under the raised seat; the penumbra starts
+                // inside the seat's outline, as it would under a skylight.
+                RequestBoxShadow(bench.transform, Vector3.zero,
+                    new Vector2(1.7f, 0.48f), spread: 0.24f, inset: 0.12f);
             }
 
             // Low info plinth between spawn and the center; the sign sits
@@ -1709,12 +1747,14 @@ namespace NSFGrant.EditorTools
                 "Three exhibit rooms lead off this hub. Look closely, explore " +
                 "the exhibits, and pick an action for your library.",
                 new Vector3(0f, 0f, 0.6f), 0.015f, 34, TextAnchor.MiddleCenter);
+
+            CornerOcclusion.AddToHub(hub.transform);
         }
 
         /// <summary>Animated translucent water sheet facing the hub center (+Z).</summary>
         private static void CreateWaterQuad(Transform parent, string name,
             Vector3 localPos, Vector2 size, Color color, Vector2 scrollSpeed, float waveSpeed,
-            float seed)
+            float seed, Vector2 flowOffset = default, float topSoftness = 0f)
         {
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = name;
@@ -1723,8 +1763,9 @@ namespace NSFGrant.EditorTools
             quad.transform.localPosition = localPos;
             quad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             quad.transform.localScale = new Vector3(size.x, size.y, 1f);
-            quad.GetComponent<Renderer>().sharedMaterial =
-                AnimatedWaterMaterial(color, scrollSpeed, waveSpeed, seed);
+            var material = AnimatedWaterMaterial(color, scrollSpeed, waveSpeed, seed);
+            quad.GetComponent<Renderer>().sharedMaterial = material;
+            WaterFlowBaker.Apply(material, size, flowOffset, topSoftness);
         }
 
         /// <summary>
@@ -1747,9 +1788,10 @@ namespace NSFGrant.EditorTools
             material.SetVector("_ScrollSpeed", new Vector4(scrollSpeed.x, scrollSpeed.y, 0f, 0f));
             material.SetFloat("_WaveSpeed", waveSpeed);
             // Distinct seeds keep the overlapping sheets from lining up
-            // into moire; the basin uses the still-pool mode (no streaks).
+            // into moire; the basin uses the pool mode (no streaks).
             material.SetFloat("_Seed", seed);
             material.SetFloat("_Streaks", fallingSheet ? 1f : 0f);
+            material.SetTexture("_NoiseMap", WaterFlowBaker.NoiseTexture());
             return material;
         }
 
@@ -1770,6 +1812,58 @@ namespace NSFGrant.EditorTools
             var material = new Material(shader);
             material.SetColor("_Color", color);
             return material;
+        }
+
+        /// <summary>
+        /// Soft shadows where the waterfall basin and the welcome plinth
+        /// meet the floor. The hub floor's shader receives no real-time
+        /// shadows, so without these both look pasted onto it on every
+        /// platform. Hub only, so no room gains anything.
+        /// </summary>
+        private static void CreateHubGroundShadows(Transform hub)
+        {
+            var shader = Shader.Find("NSFGrant/ContactShadow");
+            if (shader == null)
+            {
+                Debug.LogWarning("[DiscoveryHallBuilder] NSFGrant/ContactShadow not found; no hub ground shadows.");
+                return;
+            }
+
+            // Each patch is its object's outline scaled up by 1 / outline,
+            // so it is darkest exactly at the edge and gone at the quad's.
+            const float outline = 0.8f;
+            var edge = new Material(shader) { name = "GroundShadow", enableInstancing = true };
+            edge.SetFloat("_Softness", 1f - outline);
+
+            const float hubFloorTop = 0.035f;
+            CreateGroundShadow(hub, "BasinShadow", new Vector3(0f, hubFloorTop, -4.7f),
+                new Vector2(3.4f, 2.4f) / outline, edge);
+            CreateGroundShadow(hub, "PlinthShadow", new Vector3(0f, hubFloorTop, -0.5f),
+                new Vector2(1.6f, 1.6f) / outline, edge);
+
+            // The sign over its dais. The desktop gets a real shadow there;
+            // headset cameras draw none, so only they see this patch.
+            var under = new Material(shader) { name = "SignShadow", enableInstancing = true };
+            CreateGroundShadow(hub, "SignShadow", new Vector3(0f, 0.06f, -0.5f),
+                new Vector2(1.5f, 0.8f), under).layer = XROnlyVisualLayer;
+        }
+
+        /// <summary>One flat, colliderless shadow quad just above <paramref name="floorPos"/>.</summary>
+        private static GameObject CreateGroundShadow(Transform parent, string name,
+            Vector3 floorPos, Vector2 size, Material material)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = name;
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            quad.transform.SetParent(parent, false);
+            quad.transform.localPosition = floorPos + Vector3.up * 0.004f;
+            quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            quad.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var renderer = quad.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return quad;
         }
 
         /// <summary>
@@ -1984,26 +2078,67 @@ namespace NSFGrant.EditorTools
         /// <summary>Layer only headset cameras draw (named in TagManager).</summary>
         private const int XROnlyVisualLayer = 29;
 
-        private static readonly List<(Transform anchor, float radius, bool xrOnly)> _contactShadows =
-            new List<(Transform, float, bool)>();
-        private static Material _contactShadowMaterial;
+        /// <summary>One queued patch. Sizes are meters in the anchor's own axes.</summary>
+        private struct ContactShadowRequest
+        {
+            public Transform Anchor;
+            public Vector3 Offset;   // patch center, anchor-local
+            public Vector2 Size;     // full quad width (x) and depth (z)
+            public Vector2 Core;     // box core / quad size; zero = ellipse
+            public bool XrOnly;
+        }
+
+        private static readonly List<ContactShadowRequest> _contactShadows =
+            new List<ContactShadowRequest>();
+        // One material per patch shape, so equal patches draw instanced.
+        private static readonly Dictionary<Vector2, Material> _contactShadowMaterials =
+            new Dictionary<Vector2, Material>();
 
         /// <summary>
-        /// Queue a soft contact shadow under <paramref name="anchor"/>, built
-        /// once the floors exist (<see cref="CreateContactShadows"/>).
-        /// <paramref name="xrOnly"/>: the object casts real shadows on the
-        /// desktop, so only headset cameras (which render without real-time
-        /// shadows) should draw the patch.
+        /// Queue a soft round contact shadow under <paramref name="anchor"/>,
+        /// built once the floors exist (<see cref="CreateContactShadows"/>).
+        /// <paramref name="xrOnly"/>: only headset cameras (which render
+        /// without real-time shadows) draw the patch. Leave it false for
+        /// anything in the hub or a room corner: the hub floor's shader
+        /// receives no shadows, and a room's ceiling already shades its whole
+        /// floor from the overhead light, so the desktop shows none there.
         /// </summary>
         private static void RequestContactShadow(Transform anchor, float radius, bool xrOnly)
         {
-            _contactShadows.Add((anchor, radius, xrOnly));
+            _contactShadows.Add(new ContactShadowRequest
+            {
+                Anchor = anchor,
+                Size = Vector2.one * (radius * 2f),
+                XrOnly = xrOnly
+            });
+        }
+
+        /// <summary>
+        /// Queue a soft rectangular contact shadow, on both platforms, for an
+        /// object whose floor outline is <paramref name="footprint"/> (x, z).
+        /// It fades out <paramref name="spread"/> meters beyond the outline,
+        /// starting <paramref name="inset"/> meters inside it (0 for objects
+        /// that touch the floor, more for raised ones).
+        /// </summary>
+        private static void RequestBoxShadow(Transform anchor, Vector3 offset,
+            Vector2 footprint, float spread, float inset = 0f)
+        {
+            Vector2 size = footprint + Vector2.one * (spread * 2f);
+            Vector2 core = footprint - Vector2.one * (inset * 2f);
+            _contactShadows.Add(new ContactShadowRequest
+            {
+                Anchor = anchor,
+                Offset = offset,
+                Size = size,
+                Core = new Vector2(Mathf.Max(core.x, 0f) / size.x, Mathf.Max(core.y, 0f) / size.y)
+            });
         }
 
         /// <summary>
         /// One NSFGrant/ContactShadow quad per request, laid on the highest
-        /// floor surface under its object and parented to it (so it follows
-        /// counterbalancing). Colliderless; no shadow casting of its own.
+        /// floor surface it overlaps and parented to its object (so it
+        /// follows counterbalancing). Colliderless; no shadow casting of its
+        /// own.
         /// </summary>
         private static void CreateContactShadows()
         {
@@ -2013,33 +2148,36 @@ namespace NSFGrant.EditorTools
                 Debug.LogWarning("[DiscoveryHallBuilder] NSFGrant/ContactShadow not found; no contact shadows.");
                 return;
             }
-            _contactShadowMaterial = new Material(shader) { name = "ContactShadow", enableInstancing = true };
 
             // Floors are flat renderers, and the visible ones (hub floor,
             // room platforms, carpet runners) are colliderless tints a few
             // cm above the floor collider - so measure renderers, not
             // physics, or the patch ends up hidden under the tint.
-            var floors = new List<Bounds>();
+            var floors = new List<MeshFilter>();
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 Bounds b = r.bounds;
-                if (b.size.y < 0.08f && Mathf.Max(b.size.x, b.size.z) > 1f)
+                var filter = r.GetComponent<MeshFilter>();
+                if (filter != null && filter.sharedMesh != null &&
+                    b.size.y < 0.08f && Mathf.Max(b.size.x, b.size.z) > 1f)
                 {
-                    floors.Add(b);
+                    floors.Add(filter);
                 }
             }
 
-            foreach (var (anchor, radius, xrOnly) in _contactShadows)
+            foreach (var request in _contactShadows)
             {
-                Vector3 p = anchor.position;
+                Transform anchor = request.Anchor;
+                Vector3 p = anchor.TransformPoint(request.Offset);
                 float floorY = p.y;
                 bool found = false;
-                foreach (var b in floors)
+                foreach (var floor in floors)
                 {
-                    if (p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z &&
-                        b.max.y <= p.y + 0.1f && (!found || b.max.y > floorY))
+                    float top = floor.GetComponent<MeshRenderer>().bounds.max.y;
+                    if (top <= p.y + 0.1f && (!found || top > floorY) &&
+                        PatchOverlapsFloor(request, floor))
                     {
-                        floorY = b.max.y;
+                        floorY = top;
                         found = true;
                     }
                 }
@@ -2047,20 +2185,59 @@ namespace NSFGrant.EditorTools
                 var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 quad.name = "ContactShadow";
                 Object.DestroyImmediate(quad.GetComponent<Collider>());
+                // Lying flat, turned with its object: quad x/y = anchor x/z.
                 quad.transform.SetPositionAndRotation(
-                    new Vector3(anchor.position.x, floorY + 0.004f, anchor.position.z),
-                    Quaternion.Euler(90f, 0f, 0f));
-                quad.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+                    new Vector3(p.x, floorY + 0.004f, p.z),
+                    anchor.rotation * Quaternion.Euler(90f, 0f, 0f));
+                quad.transform.localScale = new Vector3(request.Size.x, request.Size.y, 1f);
                 quad.transform.SetParent(anchor, true);
                 var renderer = quad.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = _contactShadowMaterial;
+                renderer.sharedMaterial = ContactShadowMaterial(shader, request.Core);
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                if (xrOnly)
+                if (request.XrOnly)
                 {
                     quad.layer = XROnlyVisualLayer;
                 }
             }
+        }
+
+        private static Material ContactShadowMaterial(Shader shader, Vector2 core)
+        {
+            if (!_contactShadowMaterials.TryGetValue(core, out Material material))
+            {
+                material = new Material(shader) { name = "ContactShadow", enableInstancing = true };
+                material.SetVector("_Core", core);
+                _contactShadowMaterials.Add(core, material);
+            }
+            return material;
+        }
+
+        /// <summary>
+        /// Whether any of the patch lies over the floor piece, tested on a
+        /// 5x5 grid in the floor's own space. World bounds are not enough:
+        /// the room platforms are ellipses, so their bounds also cover the
+        /// room corners, and a pilaster's patch would hang above the lower
+        /// hall floor it actually stands on.
+        /// </summary>
+        private static bool PatchOverlapsFloor(ContactShadowRequest request, MeshFilter floor)
+        {
+            Bounds mesh = floor.sharedMesh.bounds;
+            bool round = floor.sharedMesh.name.StartsWith("Cylinder");
+            for (int i = 0; i < 25; i++)
+            {
+                var sample = new Vector3((i % 5 / 4f - 0.5f) * request.Size.x, 0f,
+                                         (i / 5 / 4f - 0.5f) * request.Size.y);
+                Vector3 local = floor.transform.InverseTransformPoint(
+                    request.Anchor.TransformPoint(request.Offset + sample)) - mesh.center;
+                float x = local.x / mesh.extents.x;
+                float z = local.z / mesh.extents.z;
+                if (round ? x * x + z * z <= 1f : Mathf.Abs(x) <= 1f && Mathf.Abs(z) <= 1f)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -2086,7 +2263,7 @@ namespace NSFGrant.EditorTools
                 column.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
                 column.transform.localPosition =
                     Quaternion.Euler(0f, angle, 0f) * (Vector3.forward * cornerRadius);
-                RequestContactShadow(column.transform, 0.55f, xrOnly: true);
+                RequestContactShadow(column.transform, 0.55f, xrOnly: false);
 
                 CreateVisualPrimitive(column.transform, PrimitiveType.Cylinder, "Base",
                     new Vector3(0f, 0.05f, 0f), new Vector3(0.56f, 0.05f, 0.56f),
@@ -2330,11 +2507,30 @@ namespace NSFGrant.EditorTools
         }
 
         /// <summary>Deterministic per-coordinate hash in [0, 1] (same mixing as the sky dither).</summary>
-        private static float Hash01(int x, int y, int seed)
+        internal static float Hash01(int x, int y, int seed)
         {
             uint h = (uint)(x * 374761393 + y * 668265263 + seed * 2246822519);
             h = (h ^ (h >> 13)) * 1274126177u;
             return ((h >> 8) & 0xFFFF) / 65535f;
+        }
+
+        /// <summary>
+        /// Smooth value noise in [0, 1] at (x, y) in cells, repeating every
+        /// periodX by periodY cells. For x, y >= 0.
+        /// </summary>
+        internal static float PeriodicNoise(float x, float y, int periodX, int periodY, int seed)
+        {
+            int x0 = Mathf.FloorToInt(x);
+            int y0 = Mathf.FloorToInt(y);
+            float tx = Mathf.SmoothStep(0f, 1f, x - x0);
+            float ty = Mathf.SmoothStep(0f, 1f, y - y0);
+            int x1 = (x0 + 1) % periodX;
+            int y1 = (y0 + 1) % periodY;
+            x0 %= periodX;
+            y0 %= periodY;
+            return Mathf.Lerp(
+                Mathf.Lerp(Hash01(x0, y0, seed), Hash01(x1, y0, seed), tx),
+                Mathf.Lerp(Hash01(x0, y1, seed), Hash01(x1, y1, seed), tx), ty);
         }
 
         /// <summary>

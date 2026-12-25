@@ -246,6 +246,62 @@ today, with prefab visuals instead of primitives.
 > All additions are symmetric across rooms/conditions per the Part A
 > invariants. Texture caveat: `ApplySurfaceTexture` must only run after
 > `ApplyColor` (which clones the material); it mutates the clone.
+>
+> **Status (2026-12-25, soft shadows; not yet seen in Unity):** benches, hub
+> columns and room pilasters now have soft contact shadows on both
+> platforms. The desktop showed none there even with real-time shadows on:
+> `NSFGrant/RadialFloor` receives no shadows, and each room's ceiling
+> already shades its whole floor from the straight-down key light.
+> `NSFGrant/ContactShadow` gained a rounded-box shape (`_Core`) for
+> rectangular footprints; round patches are unchanged. 24 quads on both
+> platforms (the 6 under the hub columns were headset-only before), no
+> textures, no shadow maps, instanced per shape. Pilaster patches are
+> identical at every corner of every room and clear of the exhibit panels.
+>
+> **Status (2026-12-25, leaf translucency; not yet seen in Unity):** the
+> planters' subsurface term only fired when looking toward their key light
+> through the crown, which never happens from the visitors' side.
+> `ProceduralPlanter` now bakes how much key light reaches each leaf card
+> through the foliage in front of it, and `NSFGrant/StylizedLeaves` adds it
+> as a soft green glow on the shaded side (`_SSSSoak`). No extra texture,
+> pass or light. One shared mesh and material, so every planter matches.
+>
+> **Status (2026-12-25, edge wear, authored without Unity):** the
+> baseboards, doorway jambs and plinths, and the hub benches have softened
+> edges, rubbed lighter in patches with a little grime behind them
+> (`Assets/Editor/SurfaceWear.cs`). It is a baked trim sheet
+> (`DiscoveryHallEdgeWear.asset`, 512x128) on beveled boxes: same Lit
+> material and texture count as before, 68 triangles per piece instead of
+> 12, over 42 pieces (about 2,400 more triangles in all). The pattern
+> depends only on a piece's size, so all three rooms wear identically;
+> panels, colliders and bounds are unchanged.
+>
+> **Status (2026-12-25, waterfall, combined drafts):** the hub water uses
+> one baked flow-map path (`Assets/Editor/WaterFlowBaker.cs`,
+> `NSFGrant/AnimatedWater`). The sheets part around three ledges, gather
+> into strands that churn where they meet, and the inner sheet fades in
+> at the top. The basin foams where the sheets land, flows outward, and
+> shows faint rings. Noise is baked (broad streaks, fine streaks, foam
+> lace); each water pixel does five small texture reads. No added
+> geometry, particles or passes. Not yet seen in Unity.
+>
+> **Status (2026-12-25, hub ground shadows; not yet seen in Unity):** the
+> waterfall basin and welcome plinth now have a soft contact patch on
+> every platform, because the hub floor shader receives no real-time
+> shadows. The welcome sign gets a headset-only patch on its dais. Three
+> extra quads on `NSFGrant/ContactShadow`; hub only.
+>
+> **Status (2026-12-25, corner shading, authored headless):** baked
+> ambient occlusion in the corners of the rooms, corridors and hub, on the
+> floor under the exhibit panels, and on the wall behind the wall-mounted
+> panel (`CornerOcclusion.cs`, `NSFGrant/CornerOcclusion`). It is a set of
+> gradient quads multiplied onto the architecture: 4 draw calls and ~600
+> triangles for the whole hall, no textures, no screen-space pass, no
+> depth texture. All three rooms draw the same mesh, and the patches under
+> the panels belong to the four slots rather than the panels, so
+> counterbalancing never changes what a format stands on. Strengths and
+> reaches are the constants at the top of `CornerOcclusion.cs`. Not yet
+> seen in Unity or a headset.
 
 - **URP migration:** convert materials, set Quest-appropriate URP asset
   (single-pass instanced, MSAA 4×, fixed-foveated rendering, baked GI +
